@@ -1,0 +1,100 @@
+================================================================================
+PADAWAN CHARACTER TEMPLATE (character_template.txt)
+P.A.D.A.W.A.N. — Proffie AI Design Assistant & Wizard for Almost Newbies (v0.1)
+================================================================================
+
+Use this template with PADAWAN_template.h (Use Case 3) to turn a Star Wars
+character—canon, Legends, or your own original creation—into a custom,
+heavily commented ProffieOS blade style.
+
+Just fill in what you know, delete or skip anything marked (Optional), and
+drop this file into your GenAI chat alongside PADAWAN_template.h and your
+saber's config file (e.g., 89sabers-config.h or sabertrio-config.h).
+
+--------------------------------------------------------------------------------
+1. BASIC IDENTITY
+--------------------------------------------------------------------------------
+Character Name:
+Preset / Style Name (short, no spaces, e.g., custom_jedi):
+Era / Setting (Optional — e.g., High Republic, Clone Wars, Original Trilogy,
+New Republic, Old Republic):
+Allegiance / Philosophy (Optional — e.g., Jedi, Sith, Gray Jedi, Wayseeker,
+Inquisitor, Mercenary, Dark Side, Light Side):
+
+--------------------------------------------------------------------------------
+2. PERSONALITY & MOOD
+--------------------------------------------------------------------------------
+Core Personality (2–4 words or a short sentence — e.g., calm, disciplined,
+reckless, battle-worn, theatrical, brooding, fiercely protective):
+
+Overall Vibe / Tone (What should someone feel the second you ignite this blade?):
+
+--------------------------------------------------------------------------------
+3. BLADE LOOK & COLOR
+--------------------------------------------------------------------------------
+Primary Blade Color (e.g., deep royal blue, emerald green, crimson red,
+purified white, unstable orange, amber gold):
+
+Secondary / Accent Color (Optional — e.g., silver-white core, subtle gold tint,
+ice-blue clash, fiery yellow flash):
+
+Blade Texture / Stability (e.g., rock-steady & pure, gentle organic pulse,
+subtle hum flicker, volatile/unstable crackle, weathered/sputtering):
+
+--------------------------------------------------------------------------------
+4. IGNITION & RETRACTION
+--------------------------------------------------------------------------------
+Ignition Style & Feel (e.g., instant snap-on, smooth classic wipe, slow ominous
+build-up, volatile spark/stutter, dual-stage):
+
+Retraction Style & Feel (e.g., crisp snap-off, slow dramatic fade, cool-down
+ember glow, clean smooth wipe):
+
+--------------------------------------------------------------------------------
+5. COMBAT & FIGHTING STYLE (Optional)
+--------------------------------------------------------------------------------
+Primary Lightsaber Form (pick one, blend two, or describe in your own words):
+
+Want a deep dive into the seven classic lightsaber forms? Check out this great
+breakdown: https://youtu.be/2MIpVjbVl5M?si=SBibi1oVKD71p3Gr
+
+* Form I (Shii-Cho) — The foundational, sweeping style focused on wide strikes,
+  disarming opponents, and handling multiple attackers at once.
+* Form II (Makashi) — An elegant, precise dueling form built around footwork,
+  feints, and minimal wasted motion for one-on-one blade combat.
+* Form III (Soresu) — A tight, patient defensive style designed to outlast
+  opponents and effortlessly deflect blaster fire with maximum efficiency.
+* Form IV (Ataru) — An aggressive, acrobatic form relying on speed, leaps,
+  spins, and Force-enhanced momentum to overwhelm the enemy.
+* Form V (Shien / Djem So) — A powerful, counter-attacking style that turns
+  incoming blaster bolts or heavy blade strikes directly into forceful offense.
+* Form VI (Niman) — A balanced, adaptable "diplomat's form" that blends elements
+  of the earlier styles while leaving room to weave in Force powers.
+* Form VII (Juyo / Vaapad) — A fierce, unpredictable, high-intensity form that
+  channels raw emotion and relentless ferocity into every strike.
+
+How should combat react? (Optional — e.g., bright clean clashes, fiery melt,
+dramatic lockup, tight blaster deflects, explosive unstable clash):
+
+--------------------------------------------------------------------------------
+6. FORCE EFFECT & SPECIAL MOMENTS (Optional)
+--------------------------------------------------------------------------------
+Force Effect Visual (e.g., blinding surge, calm luminous pulse, dark storm
+ripple, temporary shift to a secondary color):
+
+Does your sound font have a long dialogue/monologue on force.wav? (Yes / No /
+Not sure):
+
+Pre-On / Post-Off Effects (Optional — e.g., subtle crystal glow before ignition,
+smoking tip/cool-down glow after retraction, none):
+
+--------------------------------------------------------------------------------
+7. SOUND FONT & LORE NOTES (Optional)
+--------------------------------------------------------------------------------
+Sound Font Folder Name (Optional — exact folder name on your MicroSD card, e.g., ObiWan; skip if you want the AI to ask you later):
+
+Backstory, Quirks, or Inspiration (Optional — anything else that helps capture
+who this character is and why their blade behaves the way it does):
+
+================================================================================
+
