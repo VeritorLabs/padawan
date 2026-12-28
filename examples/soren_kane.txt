@@ -1,0 +1,36 @@
+============================================================================
+P.A.D.A.W.A.N. CHARACTER SHEET (7 SECTIONS)
+============================================================================
+
+1. BASIC IDENTITY
+   - Character Name: Soren Kane
+   - Preset / Style Name: Soren
+   - Era / Setting: Late High Republic / Outer Rim
+   - Allegiance / Philosophy: Independent Wayseeker
+
+2. PERSONALITY & MOOD
+   - Core Personality: Measured, calm, observant, dependable
+   - Overall Vibe / Tone: Quiet resilience — steady stillness until forced to act
+
+3. BLADE LOOK & COLOR
+   - Primary Blade Color: Emerald Green (Rgb<20, 210, 90>)
+   - Secondary / Accent Color: Pale Mint-White (Rgb<190, 255, 210>)
+   - Blade Texture / Stability: Smooth audio-reactive hum with subtle organic shimmer (intensity 4/10)
+
+4. IGNITION & RETRACTION
+   - Ignition Style & Feel: Crisp wipe synced to out.wav
+   - Retraction Style & Feel: Clean wipe-in synced to in.wav
+
+5. COMBAT & FIGHTING STYLE
+   - Primary Lightsaber Form (I-VII): Form III: Soresu (disciplined defense)
+   - How should combat react?: Tight localized white clashes, steady lockup, warm amber tip drag/melt
+
+6. FORCE EFFECT & SPECIAL MOMENTS
+   - Force Effect Visual: Brief mint-white shimmer washing across the blade
+   - Long monologue on force.wav?: No (short Force pulse audio clip; safe for WavLen<EFFECT_FORCE>)
+   - Pre-On / Post-Off Effects: None
+
+7. SOUND FONT & LORE NOTES
+   - Sound Font Folder Name: QGJ;common
+   - Track Path: tracks/QGJ.wav
+   - Backstory, Quirks, or Inspiration: Former sentinel guarding Outer Rim relay stations. Two 26px side blades act as subtle pulsing emerald accents mirroring the main crystal.
