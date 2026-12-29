@@ -30,7 +30,8 @@ Before using any GenAI template, you'll want the standard ProffieOS environment 
      * [Fett263 OS7 Config Helper](https://www.fett263.com/fett263-os7-config-helper.html) (best once you know your blade configuration)  
 3. **Locate `PADAWAN_template.h`:** This file is included in the zip alongside this README—keep it somewhere handy so you can drop it into your favorite AI chat (Gemini, ChatGPT, Claude, etc.) whenever you want to work on your saber.
 
-Because **`LAYOUT: FLAT`** is the default, every example below keeps your entire setup in one self-contained `.h` file inside `ProffieOS/config/`—no extra folders to manage. Newly generated presets default to the top of `presets[]` (first position) unless specified with `POSITION: LAST`, while style alias definitions (such as `using <PRESET>_Blade1`) cleanly sit above `presets[]`.
+Because **`LAYOUT: FLAT`** is the default, every example below keeps your entire setup in one self-contained `.h` file inside `ProffieOS/config/`—no extra folders to manage. Newly generated presets default to the top of `presets[]` (first position) unless specified with `POSITION: LAST`, while style alias definitions (such as `using <PRESET>_Blade1`) cleanly sit above `presets[]`.  
+**Note on editable styles:** Style arguments (which let you change colors or settings without reflashing) are optional. If a style uses them, follow the [ProffieOS style arguments list](https://pod.hubbe.net/config/styles/style_arguments.html) so Edit Mode and the Workbench recognize each setting properly. Also keep in mind that any changes you make on the saber itself are saved in `presets.ini` on the SD card, which will override what’s written in your config file until you delete that file.
 
 ## Recommended AI Models & Tiers
 
@@ -45,9 +46,9 @@ Here are our recommended platforms and how they perform with PADAWAN:
 * [**Gemini**](https://gemini.google.com/)**:** Strong option for paid Pro/high-context workflows and Drive/Doc integration.  
 * [**Claude**](https://claude.ai/)**:** Reliable C++ structure, strong contract auditing, and noticeably more usable on free/session tiers than ChatGPT; note that full-file rewrites can still hit session/length ceilings.  
 * [**OpenRouter**](https://openrouter.ai/)**:** Useful fallback/A/B routing across free/low-cost models; check per-model context limits.  
-* [**ChatGPT**](https://chatgpt.com/)**:** Best reserved for `BUDGET: TIGHT` \+ `SCOPE: STYLE_ONLY` and the zero-upload `BRAINSTORM (Lite)` handoff; Free-tier upload and context ceilings make untrimmed full-config `CHARACTER` passes prone to restarts.
+* [**ChatGPT**](https://chatgpt.com/)**:** Best reserved for `BUDGET: TIGHT` + `SCOPE: STYLE_ONLY` and the zero-upload `BRAINSTORM (Lite)` handoff; Free-tier upload and context ceilings make untrimmed full-config `CHARACTER` passes prone to restarts.
 
-**Rule of thumb:** Use `BUDGET: FULL` \+ `SCOPE: FULL_CONFIG` on paid/large-context runs, and `BUDGET: TIGHT` \+ `SCOPE: STYLE_ONLY` (plus local/script splicing) whenever a chat hits length or upload pressure.  
+**Rule of thumb:** Use `BUDGET: FULL` + `SCOPE: FULL_CONFIG` on paid/large-context runs, and `BUDGET: TIGHT` + `SCOPE: STYLE_ONLY` (plus local/script splicing) whenever a chat hits length or upload pressure.  
 ---
 
 ## About Sound Fonts
@@ -107,7 +108,7 @@ Preserve all hardware settings, button wiring, and blade counts exactly as they 
 
 * `PADAWAN_template.h` (can be attached upfront or when prompted)  
 * The blade style (a `.txt` file such as `proffie_blade_style.txt`, a `.h` file, or pasted `StylePtr<...>()` / `Layers<...>` code)  
-* Your existing config file (e.g., `89sabers-config.h` or `sabertrio-config.h`, uploaded only when prompted at Step 7\)  
+* Your existing config file (e.g., `89sabers-config.h` or `sabertrio-config.h`, uploaded only when prompted at Step 7)  
 * A sound font folder name on your saber's MicroSD card (see the [About Sound Fonts](#about-sound-fonts) section above) and your preferred display name
 
 **How to use it (9-Step Workflow):** Start by pasting the prompt (with or without `PADAWAN_template.h` attached). The AI prompts for the style file/text, extracts it (Step 3), validates it (Step 4), provides Style Editor preview helpers (Step 5), asks for confirmation (Step 6), prompts for your config file and font details as the late upload gate (Step 7), audits for issues and prompts for desired fixes (Step 8), and generates the updated config (Step 9).  
@@ -157,7 +158,7 @@ Follow the 9-step workflow:
 **Why use this:** Don't have a character sheet filled out yet—and don't want to answer technical lightsaber questions? `MODE: BRAINSTORM` is **Step 1: Zero-Config Ideation**. It turns character creation into a relaxed, free-form "campfire story" conversation with zero Proffie jargon and zero config files required. You can ramble about an idea, pitch a vibe, or let the AI guide you one step at a time. **MODE: BRAINSTORM** never takes or rewrites a config file, keeping token counts low on both Full and Lite tracks. Once your character feels right and you review the readout, it outputs only your completed downloadable character sheet (`<character>.txt`, covering Sections 1–7 plus an optional **Section 8: EXACT STYLE DEFINITION** containing the raw `Layers<...>` expression) ready to feed directly into `MODE: CHARACTER` (Step 2, where full validation and Style Editor preview helpers take place).  
 **What you need:**
 
-* `PADAWAN_template.h` (no config file needed for brainstorming\!)
+* `PADAWAN_template.h` (no config file needed for brainstorming!)
 
 **How to use it:**  
 **Full Track (Paid Tiers / Large-Context):** Upload `PADAWAN_template.h` upfront (no config file needed) and paste this prompt:
