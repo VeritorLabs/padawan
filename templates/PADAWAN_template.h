@@ -5,17 +5,45 @@
  * Date: 2026-12-27
  * Author: Veritor / Chris Maloney
  * License: MIT License
- * 
+ *
  * Target: ProffieOS v7.x / v8.x Configuration & Style Generation
 
  * Note: Works in tandem with mode-specific prompts in README.md (not standalone).
  * Repository: ProffieOS Autonomous Development & Wiring Assistant Network
  */
 
-
-// NOTE FOR TEMPLATE REVIEWS: Ignore LAYOUT: MODULAR edge cases or ambiguities unless explicitly
-// requested to audit LAYOUT: MODULAR.
-
+/* ========================================================================== */
+/* MODULAR STYLE HEADER CONTRACT (LAYOUT: MODULAR)                           */
+/* ========================================================================== */
+/**
+ * When LAYOUT: MODULAR is active, standalone preset style headers MUST adhere
+ * to the following structure and boundaries:
+ *
+ * 1. HEADER BLOCK & #pragma once:
+ *    - Line 1 MUST be `#pragma once` (strictly omitted in LAYOUT: FLAT).
+ *    - Immediately followed by a compact comment header:
+ *        // Preset:      <preset_name>
+ *        // Sound Font:  <sound_font>
+ *        // Blades:      <target_blade_count>
+ *        // Mode Origin: <ADD | CHARACTER | WIZARD>
+ *
+ * 2. FOLDER & #include PATH ANCHOR:
+ *    - Standalone headers live at: config/styles/<hilt>/<preset_name>.h
+ *    - Referenced from config/<hilt>.h via: #include "styles/<hilt>/<preset_name>.h"
+ *
+ * 3. ALIAS & MULTI-BLADE NAMING:
+ *    - Standardize aliases using sanitized alphanumeric/underscore identifiers:
+ *        using <PRESET>_Blade1 = Layers<...>;
+ *        using <PRESET>_Blade2 = Layers<...>; // (when NUM_BLADES > 1, etc.)
+ *    - presets[] references these aliases cleanly as StylePtr<<PRESET>_Blade1>(), etc.
+ *
+ * 4. SAFE EDIT BOUNDARIES:
+ *    - Safe to edit: Layer expressions inside `using <PRESET>_BladeX = Layers<...>;`
+ *      and descriptive metadata comments.
+ *    - Untouched: `#pragma once`, alias declarations, and include guards.
+ *    - Prohibited content: Modular style files MUST NEVER contain CONFIG_TOP,
+ *      BladeConfig arrays, blade pin definitions, or button configs.
+ */
 
 #ifndef PROFFIEOS_PADAWAN_TEMPLATE_H
 
@@ -32,7 +60,6 @@
  * 2. Directly output valid C++ code, style syntax, or targeted analytical tables.
  * 3. Execution strictly follows the state parameters defined below.
  */
-
 
 // [OUTPUT & HYGIENE GUARDRAILS]
 // 1. Output Every File in Full: When SCOPE: FULL_CONFIG is active, never truncate,
@@ -141,7 +168,6 @@
 //           commented-out optional lines untouched (never silently uncomment).
 // - Proceed to Shared Pipeline Step 4 (Validate Style) -> Steps 5–9.
 
-
 // MODE 3: BRAINSTORM (Step 1: Zero-Config Ideation) -> Hands off to MODE: CHARACTER
 
 // - Requires NO config file upload.
@@ -192,20 +218,34 @@
 /**
  * CHARACTER ARCHETYPE TEMPLATE (Required for MODE: CHARACTER)
  *
- * 1. IDENTITY & ERA:
- *    - Name, Title, Canon Timeline, Alignment (Light/Dark/Grey).
- * 2. PRIMARY HILT & BLADE SPECS:
- *    - Emitter style, Blade Length (LED count), Chamber/Accent counts, Diffusion type.
- * 3. AUDIO IDENTITY:
- *    - Sound Font Directory Name, SmoothSwing sensitivity, Accent swing profiles.
- * 4. BLADE BASE COLOR & MOTION:
- *    - Core RGB, Outer Flare RGB, Base dynamic algorithm (HumpFlicker, BrownNoiseFlicker).
- * 5. COMBAT SIGNATURE:
- *    - Clash style (flash duration, size), Lockup behavior (drag, melt, localized blast).
- * 6. FORCE EMOTION & ABILITIES:
- *    - WavLen<EFFECT_FORCE> triggers, emotional palette shifts, ignition transitions.
- * 7. RETRACTION / POST-OFF:
- *    - PstOff cooling color, emitter fade out, delay parameters.
+
+ * 1. BASIC IDENTITY:
+
+ *    - Character Name, Preset / Style Name, Era / Setting (Optional), Allegiance / Philosophy (Optional).
+
+ * 2. PERSONALITY & MOOD:
+
+ *    - Core Personality (2–4 words or short sentence), Overall Vibe / Tone.
+
+ * 3. BLADE LOOK & COLOR:
+
+ *    - Primary Blade Color, Secondary / Accent Color (Optional), Blade Texture / Stability.
+
+ * 4. IGNITION & RETRACTION:
+
+ *    - Ignition Style & Feel, Retraction Style & Feel.
+
+ * 5. COMBAT & FIGHTING STYLE (Optional):
+
+ *    - Primary Lightsaber Form (Forms I–VII), How should combat react? (Optional).
+
+ * 6. FORCE EFFECT & SPECIAL MOMENTS (Optional):
+
+ *    - Force Effect Visual, Does your sound font have a long dialogue/monologue on force.wav? (Yes / No / Not sure), Pre-On / Post-Off Effects (Optional).
+
+ * 7. SOUND FONT & LORE NOTES (Optional):
+
+ *    - Sound font folder notes, lore inspirations, or special requests.
  * 8. EXACT STYLE DEFINITION (Optional):
  *    - Raw verified Layers<...> style expression (if generated during MODE: BRAINSTORM or supplied manually).
  *    - When populated, MODE: CHARACTER asks whether to use as-is or make changes before proceeding to the config upload step.
@@ -227,8 +267,7 @@
  */
 
 #define FORCE_FALLBACK_SHORT TrFade<2000>
-#define FORCE_FALLBACK_LONG  TrFade<3000>
-
+#define FORCE_FALLBACK_LONG TrFade<3000>
 
 // [STYLE-GEN ONLY] PROFFIEOS 7.x / 8.x GUARDRAILS & FINAL PRE-OUTPUT VERIFICATION
 // Scope: Apply ONLY when authoring a new blade style (MODE: CHARACTER, final generation step
@@ -242,7 +281,8 @@
 //      BrownNoiseFlicker, SwingSpeed, AlphaL, TrFade).
 //
 // 2. CANONICAL SIGNATURES (Do NOT alter argument counts or order):
-//    - ResponsiveClashL<COLOR, TR1=TrInstant, TR2=TrFade<200>, HUMP=Int<26000>, SIZE=Int<6000>>
+
+//    - ResponsiveClashL<COLOR, TR1=TrInstant, TR2=TrFade<200>, HUMP=Int<26000>, SIZE=Int<6000>, EFFECT=EFFECT_CLASH>
 //    - ResponsiveLockupL<COLOR, TR1=TrInstant, TR2=TrInstant, SHIMMER=Int<26000>, HUMP=Int<6000>, SIZE=Int<100>>
 //    - ResponsiveDragL<COLOR, TR1=TrInstant, TR2=TrInstant, SIZE=Int<2000>, RANGE=Int<10000>>
 //    - ResponsiveMeltL<COLOR, TR1=TrInstant, TR2=TrInstant, SIZE=Int<4000>, RANGE=Int<10000>>
@@ -263,7 +303,6 @@
 /* ========================================================================== */
 /* SECTION 5: STYLE EXPORT SPECIFICATION                                     */
 /* ========================================================================== */
-
 
 /**
 
