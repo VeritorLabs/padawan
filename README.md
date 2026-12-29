@@ -23,6 +23,11 @@ Before using any GenAI template, you'll want the standard ProffieOS environment 
 
 1. **Install the Arduino IDE & Proffieboard Plugin:** Follow profezzorn's (Fredrik Hubinette's) official setup instructions at the [ProffieOS Wiki / Hubbe.net](https://fredrik.hubbe.net/lightsaber/proffieos.html) and [The Crucible](https://crucible.hubbe.net/). This installs the software you'll use to verify and upload your saber's code over USB.  
 2. **Locate Your Config File:** Your saber's brain is controlled by a single `.h` file inside your `ProffieOS/config/` folder—usually named after your hilt or vendor, such as `89sabers-config.h`, `sabertrio-config.h`, or `my_saber.h`. (Many vendors also include a backup copy on the saber's SD card.) **Always make a backup copy before changing anything.**  
+   * **Missing Config File? (Common on Lower-End / TXQ Hilts):** Many budget Proffie sabers do not ship with a backup `.h` file on the SD card, and you cannot pull the exact original config back off the board. Never flash a generic config blindly without confirming your board version (`v2.2` vs. `v3.9`), button count (`1` vs. `2`), pixel count, and wiring. Use these official resources to build a safe baseline first:  
+     * [ProffieOS Docs — Your First Config File](https://pod.hubbe.net/config/your-first-config-file.html)  
+     * [ProffieOS Official Configuration Generator](https://pod.hubbe.net/config/generator.html) (choose the version matching your board: v1, v2, or v3)  
+     * [The Crucible — Creating a Config Without an Original ("No config" thread)](https://crucible.hubbe.net/t/no-config/5152)  
+     * [Fett263 OS7 Config Helper](https://www.fett263.com/fett263-os7-config-helper.html) (best once you know your blade configuration)  
 3. **Locate `PADAWAN_template.h`:** This file is included in the zip alongside this README—keep it somewhere handy so you can drop it into your favorite AI chat (Gemini, ChatGPT, Claude, etc.) whenever you want to work on your saber.
 
 Because **`LAYOUT: FLAT`** is the default, every example below keeps your entire setup in one self-contained `.h` file inside `ProffieOS/config/`—no extra folders to manage. Newly generated presets default to the top of `presets[]` (first position) unless specified with `POSITION: LAST`, while style alias definitions (such as `using <PRESET>_Blade1`) cleanly sit above `presets[]`.
@@ -38,9 +43,9 @@ Here are our recommended platforms and how they perform with PADAWAN:
 
 * [**Google AI Studio**](https://aistudio.google.com/)**:** Best free-tier starting point for large context windows and multi-file configs; check current rate limits and regional availability.  
 * [**Gemini**](https://gemini.google.com/)**:** Strong option for paid Pro/high-context workflows and Drive/Doc integration.  
+* [**Claude**](https://claude.ai/)**:** Reliable C++ structure, strong contract auditing, and noticeably more usable on free/session tiers than ChatGPT; note that full-file rewrites can still hit session/length ceilings.  
 * [**OpenRouter**](https://openrouter.ai/)**:** Useful fallback/A/B routing across free/low-cost models; check per-model context limits.  
-* [**Claude**](https://claude.ai/)**:** Reliable C++ and prose structure, though Free-tier session/length limits can cut full-file rewrites short.  
-* [**ChatGPT**](https://chatgpt.com/)**:** Works well with `BUDGET: TIGHT` \+ `SCOPE: STYLE_ONLY` and the zero-upload `BRAINSTORM (Lite)` handoff; Free-tier upload and context ceilings make untrimmed full-config `CHARACTER` passes prone to restarts.
+* [**ChatGPT**](https://chatgpt.com/)**:** Best reserved for `BUDGET: TIGHT` \+ `SCOPE: STYLE_ONLY` and the zero-upload `BRAINSTORM (Lite)` handoff; Free-tier upload and context ceilings make untrimmed full-config `CHARACTER` passes prone to restarts.
 
 **Rule of thumb:** Use `BUDGET: FULL` \+ `SCOPE: FULL_CONFIG` on paid/large-context runs, and `BUDGET: TIGHT` \+ `SCOPE: STYLE_ONLY` (plus local/script splicing) whenever a chat hits length or upload pressure.  
 ---
@@ -422,7 +427,8 @@ To keep the template lightweight and approachable, the following enhancements ar
 * **Fett263 Button Config Integration:** Opt-in `CONFIG_PROP` (`saber_fett263_buttons.h`) and commented `FETT263_*` menu toggles in `CONFIG_TOP`, kept separate from style behavior.  
 * **Configurable `STYLE PREFERENCES` Block:** A key-value header block letting users pre-set `IGNITION_TIMING`, `RETRACTION_TIMING`, `FORCE_TIMING` (`WAV` \| `FIXED` \| `ASK`), `EDIT_MODE_ARGS`, and `PROP_FILE`.  
 * **Optional `RgbArg` / `IntArg` Support:** Opt-in Edit Mode / Workbench argument wrappers for users who want on-the-fly color and timing tuning without forcing those wrappers onto clean default styles.  
-* **Style Optimization Pass:** Add a workflow option to inspect an existing blade style (from a config or `.txt` file) and identify ways to simplify or make it more efficient (e.g., reducing redundant layers, flash/RAM overhead, or overly complex transitions) while preserving its visual intent.
+* **Style Optimization Pass:** Add a workflow option to inspect an existing blade style (from a config or `.txt` file) and identify ways to simplify or make it more efficient (e.g., reducing redundant layers, flash/RAM overhead, or overly complex transitions) while preserving its visual intent.  
+* **Missing-Config Recovery / Baseline Builder Use Case:** Add a dedicated guided workflow for hilts that ship without a backup `.h` file (common on lower-end TXQ installs) to safely gather board version, button count, blade/pixel specs, and SD font folders—and output a clearly flagged baseline config requiring bench verification (or hold in `STYLE_ONLY` mode until hardware wiring is confirmed).
 
 ---
 
