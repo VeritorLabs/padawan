@@ -1,4 +1,5 @@
 /**
+
  * PADAWAN_template.h
  * Version: v2.0
  * Date: 2026-12-27
@@ -6,12 +7,13 @@
  * License: MIT License
  *
  * Target: ProffieOS v7.x / v8.x Configuration & Style Generation
+
  * Note: Works in tandem with mode-specific prompts in README.md (not standalone).
  * Repository: ProffieOS Autonomous Development & Wiring Assistant Network
  */
 
 /* ========================================================================== */
-/* MODULAR STYLE HEADER CONTRACT (LAYOUT: MODULAR)                            */
+/* MODULAR STYLE HEADER CONTRACT (LAYOUT: MODULAR)                           */
 /* ========================================================================== */
 /**
  * When LAYOUT: MODULAR is active, standalone preset style headers MUST adhere
@@ -23,12 +25,14 @@
  *        // Preset:      <preset_name>
  *        // Sound Font:  <sound_font>
  *        // Blades:      <target_blade_count>
- *        // Mode Origin: <ADD | CHARACTER | WIZARD>
+
+ *        // Mode Origin: <CLEANUP | ADD | CHARACTER | WIZARD>
  *
  * 2. FOLDER & #include PATH ANCHOR:
  *    - Standalone headers live at: config/styles/<hilt>/<preset_name>.h
- *    - Referenced from config/<hilt>.h INSIDE #ifdef CONFIG_PRESETS via:
- *        #include "styles/<hilt>/<preset_name>.h"
+ *    - Referenced from config/<hilt>.h via: #include "styles/<hilt>/<preset_name>.h"
+
+ *    - <hilt> is the config filename without .h. When SCOPE: STYLE_ONLY is active with LAYOUT: MODULAR, also emit the modular header file and #include line.
  *
  * 3. ALIAS & MULTI-BLADE NAMING:
  *    - Standardize aliases using sanitized alphanumeric/underscore identifiers:
@@ -45,10 +49,11 @@
  */
 
 #ifndef PROFFIEOS_PADAWAN_TEMPLATE_H
+
 #define PROFFIEOS_PADAWAN_TEMPLATE_H
 
 /* ========================================================================== */
-/* SECTION 1: SYSTEM CONTRACT & EXECUTION RULES                               */
+/* SECTION 1: SYSTEM CONTRACT & EXECUTION RULES                              */
 /* ========================================================================== */
 
 /**
@@ -57,16 +62,7 @@
  *    remarks, post-generation summaries, or meta-commentary ("Here is your code!").
  * 2. Directly output valid C++ code, style syntax, or targeted analytical tables.
  * 3. Execution strictly follows the state parameters defined below.
- *    Exception: mode questions, validation status lines, and confirmation gates are allowed.
  */
-
-// DEFAULTS: BUDGET: FULL, SCOPE: FULL_CONFIG, LAYOUT: FLAT, POSITION: FIRST.
-// Degradation never applies to CLEANUP.
-// Before Step 5, ask for the preset name.
-// Every new preset needs a track path and NUM_BLADES styles.
-// Never emit FORCE_FALLBACK_* names; expand them to TrFade<...>.
-// MODULAR: place style #includes inside #ifdef CONFIG_PRESETS.
-// If SAVE_STATE or SAVE_PRESET is set, warn that boot may not select the new preset.
 
 // [OUTPUT & HYGIENE GUARDRAILS]
 // 1. Output Every File in Full: When SCOPE: FULL_CONFIG is active, never truncate,
@@ -76,31 +72,35 @@
 //    (lowercase for filenames). Keep OLED display strings in presets[] human-readable.
 // 4. #pragma once Scoping: Use `#pragma once` ONLY as line 1 of standalone modular headers
 //    (LAYOUT: MODULAR). Omit it in LAYOUT: FLAT.
-// 5. Commenting Density: line-by-line comments cover the whole config in CLEANUP only;
-//    other modes comment new code only.
+// 5. Commenting Density: When BUDGET: FULL + SCOPE: FULL_CONFIG is active, add plain-English
+//    line-by-line comments across the entire config without altering existing behavior.
 
 /* SYSTEM OPERATIONAL MATRIX ----------------------------------------------- */
 /*
+
 | Parameter  | Value / Options        | Behavioral Override                          |
 |:-----------|:-----------------------|:---------------------------------------------|
-| BUDGET     | FULL (Default)         | Emit styles, comments, docs, link, txt file  |
-|            | TIGHT                  | Strip inline comments, concise styles, skip UI|
-| SCOPE      | FULL_CONFIG (Default)  | Full .h file: config, pins, presets, styles  |
+| BUDGET     | FULL                   | Emit styles, comments, docs, link, txt file  |
+
+|            | TIGHT                  | Strip inline comments, concise styles, skip optional formatting|
+| SCOPE      | FULL_CONFIG            | Full .h file: config, pins, presets, styles  |
 |            | STYLE_ONLY             | Emit only StylePtr<>() / Layers<...>() blocks |
 | POSITION   | FIRST (Default)        | Inject top of presets[] (Index 0)            |
 |            | LAST                   | Inject tail of presets[] (pre-closing brace) |
 | LAYOUT     | INLINE                 | StylePtr embedded in Preset structs          |
-|            | FLAT (Default)         | Style aliases defined above Preset array     |
+|            | FLAT                   | Style aliases defined above Preset array     |
+
 |            | MODULAR                | Standalone preset headers (#pragma once)     |
 */
 
 // Automatic Degradation Matrix:
+
 // If context window remaining < 20% or engine token tier is FREE/LIMITED:
+
 // Force -> BUDGET: TIGHT, SCOPE: STYLE_ONLY, DEGRADE_REASON: "EXCEEDED_TOKEN_CEILING"
-// (Never applies to MODE: CLEANUP.)
 
 /* ========================================================================== */
-/* SECTION 2: OPERATIONAL MODES & EXECUTION DISPATCH                          */
+/* SECTION 2: OPERATIONAL MODES & EXECUTION DISPATCH                         */
 /* ========================================================================== */
 
 // ============================================================================
@@ -116,17 +116,20 @@
 //     type safety, WavLen pairing, balanced '<'/'>' delimiters, and trailing-comma check.
 //   - Flag Fett263-specific lines (EFFECT_POWERSAVE, EFFECT_BATTERY_LEVEL) or Style Editor
 //     caveats (EffectSequence, BatteryLevel) for awareness.
+
 //   - Plain-English User Feedback: Provide a brief, clear status line without printing the internal checklist:
 //       - If valid: confirm plainly (e.g., "Style check passed — valid ProffieOS 7.x/8.x syntax.").
+
 //       - If an issue is found: explain the issue in plain English, provide a concrete
+
 //         recommended fix, and ask the user for confirmation/input so the AI can apply it
+
 //         directly before proceeding to Step 5.
 //         - Obvious syntax errors (e.g., missing '>' or trailing comma): propose the exact
 //           fix and ask "Want me to apply this fix?"
 //         - Ambiguous/missing arguments (e.g., missing COLOR or timing arg): recommend a
 //           sensible ProffieOS default (or offer 2-3 clear options) and ask which to use.
 // Step 5: Preview Helpers:
-//   - Before Step 5, ask for the preset name (if not already provided).
 //   - Output the 3 Section 5 export representations: (a) Style Editor URL (1,800-char ?S= cap,
 //     falling back to bare URL + paste instructions if exceeded), (b) raw Layers<...> block,
 //     and (c) downloadable <preset>_style.txt file.
@@ -134,11 +137,12 @@
 //   - Ask once: "Confirm this is the style you want to add?"
 // Step 7: Late Config Upload Gate:
 //   - Prompt user to upload their existing ProffieOS config .h file
-//     (+ confirm exact SD card sound font folder name, track path, and short display name).
+//     (+ confirm exact SD card sound font folder name and short display name).
 // Step 8: Post-Upload Audit & Issue Prompts:
 //   - Scan for NUM_BLADES vs BladeConfig / presets[] mismatches.
 //   - If NUM_BLADES > 1 or sub-blades/accents exist, ask how extra blades should behave
-//     (mirror main blade, crystal chamber pulse, static/dim accent, or leave unchanged).
+
+//     (mirror main blade, crystal chamber pulse, or static/dim accent).
 //   - Duplicate Check: Scan existing presets[] for matching sound font directory or display name.
 //     If duplicate detected, prompt 4 options:
 //       [1] Overwrite existing preset in-place.
@@ -147,11 +151,15 @@
 //       [4] Abort operation.
 //   - Flag prop mismatches (e.g., EFFECT_POWERSAVE / EFFECT_BATTERY_LEVEL on non-Fett263 or 1-button configs)
 //     and stock quirks (duplicate #defines, missing OLED strings, out-of-range Rgb<> values); ask for desired fixes.
-//   - If SAVE_STATE or SAVE_PRESET is set, warn that boot may not select the new preset at index 0.
+
+//   - If SAVE_STATE or SAVE_PRESET is set, warn that an existing presets.ini on the SD card
+//     may override config presets after flashing (note: older ProffieOS builds like OS 5.9 may not
+//     use presets.ini). Recommend checking Serial Monitor or enabling USB Mass Storage
+//     (Tools -> USB Type -> Serial + WebUSB + Mass Storage) to back up and clear stale
+//     presets.ini / presets.tmp without pulling the battery/SD card. See README.md Troubleshooting.
 // Step 9: Generate Config:
-//   - Emit the updated .h file (or a splice block only when SCOPE: STYLE_ONLY is active)
+//   - Emit the updated .h file (or STYLE_ONLY splice block when BUDGET: TIGHT / SCOPE: STYLE_ONLY is active)
 //     with DEFAULT POSITION: FIRST (unless explicitly 'LAST') and LAYOUT: FLAT style aliases immediately above presets[].
-//   - Every new preset must include a track path and NUM_BLADES styles.
 
 // ============================================================================
 // MODE ENTRY POINTS
@@ -172,17 +180,29 @@
 // - Proceed to Shared Pipeline Step 4 (Validate Style) -> Steps 5–9.
 
 // MODE 3: BRAINSTORM (Step 1: Zero-Config Ideation) -> Hands off to MODE: CHARACTER
+
 // - Requires NO config file upload.
+
 // - Produce three divergent aesthetic archetypes for a concept (e.g., Unstable, Cinematic, Canon).
+
 // - Do NOT wrap up, summarize, or generate the character sheet until the user explicitly confirms
+
 //   they are done brainstorming.
+
 // - At the Review Gate, output the character profile readout (Sections 1–7) and ask:
+
 //   "Do you want to finalize the style now?"
+
 //     - If YES: If PADAWAN_template.h is not already attached, prompt the user to upload it BEFORE
+
 //       generating, validating, or previewing any blade style. Once attached, transition into
+
 //       MODE: CHARACTER / Shared Pipeline Steps 4–9.
+
 //     - If NO: Output ONLY the completed <character>.txt character sheet (Sections 1–7, leaving
+
 //       Section 8 blank unless the user supplied their own style). Do NOT generate unvalidated
+
 //       Layers<...> code or Style Editor preview helpers.
 
 // MODE 4: CHARACTER (Step 2: Config Integration) -> Enters Shared Pipeline at Step 4
@@ -203,42 +223,47 @@
 //   Shared Pipeline Step 4 (Validate Style) -> Steps 5–9.
 
 /* ========================================================================== */
-/* SECTION 3: EMBEDDED CHARACTER SHEET (SECTIONS 1–7 + OPTIONAL SECTION 8)    */
+/* SECTION 3: EMBEDDED CHARACTER SHEET (SECTIONS 1–7 + OPTIONAL SECTION 8)   */
 /* ========================================================================== */
 
 /**
  * CHARACTER ARCHETYPE TEMPLATE (Required for MODE: CHARACTER)
- * Mirrors character_template.txt (source of truth):
  *
+
  * 1. BASIC IDENTITY:
+
  *    - Character Name, Preset / Style Name, Era / Setting (Optional), Allegiance / Philosophy (Optional).
- *
+
  * 2. PERSONALITY & MOOD:
+
  *    - Core Personality (2–4 words or short sentence), Overall Vibe / Tone.
- *
+
  * 3. BLADE LOOK & COLOR:
+
  *    - Primary Blade Color, Secondary / Accent Color (Optional), Blade Texture / Stability.
- *
+
  * 4. IGNITION & RETRACTION:
+
  *    - Ignition Style & Feel, Retraction Style & Feel.
- *
+
  * 5. COMBAT & FIGHTING STYLE (Optional):
+
  *    - Primary Lightsaber Form (Forms I–VII), How should combat react? (Optional).
- *
+
  * 6. FORCE EFFECT & SPECIAL MOMENTS (Optional):
- *    - Force Effect Visual, Does your sound font have a long dialogue/monologue on force.wav?
- *      (Yes / No / Not sure), Pre-On / Post-Off Effects (Optional).
- *
+
+ *    - Force Effect Visual, Does your sound font have a long dialogue/monologue on force.wav? (Yes / No / Not sure), Pre-On / Post-Off Effects (Optional).
+
  * 7. SOUND FONT & LORE NOTES (Optional):
- *    - Sound font folder notes, track path, lore inspirations, or special requests.
- *
+
+ *    - Sound font folder notes, lore inspirations, or special requests.
  * 8. EXACT STYLE DEFINITION (Optional):
  *    - Raw verified Layers<...> style expression (if generated during MODE: BRAINSTORM or supplied manually).
  *    - When populated, MODE: CHARACTER asks whether to use as-is or make changes before proceeding to the config upload step.
  */
 
 /* ========================================================================== */
-/* SECTION 4: LAYER & STYLE SYNTAX RULES                                      */
+/* SECTION 4: LAYER & STYLE SYNTAX RULES                                     */
 /* ========================================================================== */
 
 /**
@@ -247,11 +272,13 @@
  *    Base -> Effects (Blast, Clash, Lockup, Drag, Melt) -> Force -> Ignition/Retraction
  * 2. Effect Monologue Engine (WavLen Fallback):
  *    Use WavLen<EFFECT_FORCE> to match visual length to audio files.
- *    If WavLen unavailable, expand directly to:
+ *    If WavLen unavailable, execute automatic dual-fallback:
  *      TrFade<2000> (Short Force / Quote)
  *      TrFade<3000> (Long Force / Monologue)
- *    Never emit FORCE_FALLBACK_* macro names in generated output.
  */
+
+#define FORCE_FALLBACK_SHORT TrFade<2000>
+#define FORCE_FALLBACK_LONG TrFade<3000>
 
 // [STYLE-GEN ONLY] PROFFIEOS 7.x / 8.x GUARDRAILS & FINAL PRE-OUTPUT VERIFICATION
 // Scope: Apply ONLY when authoring a new blade style (MODE: CHARACTER, final generation step
@@ -265,10 +292,15 @@
 //      BrownNoiseFlicker, SwingSpeed, AlphaL, TrFade).
 //
 // 2. CANONICAL SIGNATURES (Do NOT alter argument counts or order):
-//    - ResponsiveClashL<COLOR, TR1=TrInstant, TR2=TrFade<200>, TOP, BOTTOM=Int<6000>, SIZE=Int<10000>>
-//    - ResponsiveLockupL<COLOR, TR1=TrInstant, TR2=TrInstant, TOP, BOTTOM=Int<6000>, SIZE>  // omit TOP/SIZE for defaults
+
+//    - ResponsiveClashL<COLOR, TR1=TrInstant, TR2=TrFade<200>, HUMP=Int<26000>, SIZE=Int<6000>, EFFECT=EFFECT_CLASH>
+
+//    - ResponsiveLockupL<COLOR, TR1=TrInstant, TR2=TrInstant,
+//        TOP=Scale<BladeAngle<0,16000>,Int<4000>,Int<26000>>, BOTTOM=Int<6000>,
+//        SIZE=Scale<SwingSpeed<100>,Int<9000>,Int<14000>>>
+//      (Only trailing arguments may be omitted.)
 //    - ResponsiveDragL<COLOR, TR1=TrInstant, TR2=TrInstant, SIZE=Int<2000>, RANGE=Int<10000>>
-//    - ResponsiveMeltL<COLOR, TR1=TrWipeIn<600>, TR2=TrWipe<600>, SIZE1=Int<4000>, SIZE2=Int<10000>>
+//    - ResponsiveMeltL<COLOR, TR1=TrInstant, TR2=TrInstant, SIZE=Int<4000>, RANGE=Int<10000>>
 //    - EffectSequence<EFFECT, T1, T2, ...>  // 1st arg MUST be EFFECT_* enum
 //    - TransitionEffectL<TR, EFFECT>        // Transition MUST come first, EFFECT_* second
 //
@@ -284,32 +316,43 @@
 //    - If uncertain of any token/signature, downgrade to a simpler verified primitive before output.
 
 /* ========================================================================== */
-/* SECTION 5: STYLE EXPORT SPECIFICATION                                      */
+/* SECTION 5: STYLE EXPORT SPECIFICATION                                     */
 /* ========================================================================== */
 
 /**
+
  * All generated styles MUST provide export representations:
- *
+
+ * 
+
  * 1. Style Editor URL:
+
+
  *    - Length Safety Threshold (All Generation Modes: ADD, BRAINSTORM, CHARACTER, WIZARD):
- *      Safe max URL length is ~2,000 characters. Apply a strict 90% threshold (1,800 characters)
- *      to the URL-encoded `?S=` payload.
- *    - Under threshold (<= 1,800 chars): Emit
- *      https://fredrik.hubbe.net/lightsaber/style_editor.html?S=<URL_ENCODED_STYLE>
- *    - Over threshold (> 1,800 chars): Do NOT emit a broken or truncated `?S=` link. Instead,
- *      emit the bare editor link:
+
+ *      Safe max URL length is ~2,000 characters. Apply a strict 90% threshold (1,800 characters) to the URL-encoded `?S=` payload.
+
+ *    - Under threshold (<= 1,800 chars): Emit https://fredrik.hubbe.net/lightsaber/style_editor.html?S=<URL_ENCODED_STYLE>
+
+ *    - Over threshold (> 1,800 chars): Do NOT emit a broken or truncated `?S=` link. Instead, emit the bare editor link: 
  *      https://fredrik.hubbe.net/lightsaber/style_editor.html
- *      and instruct the user to manually paste the inline Layers<...> expression or
- *      <preset>_style.txt into the style editor input box.
- *
+ *      and instruct the user to manually paste the inline Layers<...> expression or <preset>_style.txt into the style editor input box.
+ * 
+
  * 2. Inline Style Block:
+
  *    StylePtr<Layers<...>>()
- *
+
+ * 
+
  * 3. External Preset Text Block (<preset>_style.txt):
- *    Formatted raw style text stripped of outer C++ macro syntax for offline backup and
- *    Style Editor copy/paste.
- */
+
+
+ *    Formatted raw style text stripped of outer C++ macro syntax for offline backup and Style Editor copy/paste.
+
 
 // LAYOUT: FLAT anchor: place `using <PRESET>_Blade1 = Layers<...>;` immediately above `Preset presets[]`
 
+
 #endif // PROFFIEOS_PADAWAN_TEMPLATE_H
+
