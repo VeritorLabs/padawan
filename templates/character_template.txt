@@ -1,6 +1,6 @@
 ================================================================================
 PADAWAN CHARACTER TEMPLATE (character_template.txt)
-P.A.D.A.W.A.N. — Proffie AI Design Assistant & Wizard for Almost Newbies (v0.2)
+PADAWAN — Proffie AI Design Assistant & Wizard for Almost Newbies (v2.0)
 ================================================================================
 
 Use this template with PADAWAN_template.h in MODE: CHARACTER (Step 2: Config
@@ -16,7 +16,8 @@ sound font folder name and track path.
 1. BASIC IDENTITY
 --------------------------------------------------------------------------------
 Character Name:
-Preset / Style Name (short, no spaces, e.g., custom_jedi):
+Preset / Alias Name (short, no spaces, e.g., custom_jedi — used for C++ alias prefix):
+Display Name (Optional — human-readable OLED / presets[] label, e.g., "Custom Jedi"):
 Era / Setting (Optional):
 Allegiance / Philosophy (Optional):
 
