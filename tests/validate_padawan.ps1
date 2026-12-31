@@ -57,7 +57,7 @@ function Read-TextFile {
     return [System.IO.File]::ReadAllText($full)
 }
 
-function Strip-Comments {
+function Remove-Comments {
     param([string]$Text)
     $t = [regex]::Replace($Text, '/\*[\s\S]*?\*/', '')
     $t = [regex]::Replace($t, '//[^\r\n]*', '')
@@ -66,7 +66,7 @@ function Strip-Comments {
 
 function Test-BalancedDelims {
     param([string]$Text)
-    $clean = Strip-Comments $Text
+    $clean = Remove-Comments $Text
     $angle = 0; $paren = 0; $brace = 0
     $minAngle = 0; $minParen = 0; $minBrace = 0
     foreach ($ch in $clean.ToCharArray()) {
@@ -88,7 +88,7 @@ function Test-BalancedDelims {
 
 function Test-ResponsiveClashArgs {
     param([string]$Text)
-    $clean = Strip-Comments $Text
+    $clean = Remove-Comments $Text
     $issues = @()
     $idx = 0
     while ($true) {
@@ -129,7 +129,7 @@ function Test-ResponsiveClashArgs {
 
 function Test-RgbBounds {
     param([string]$Text)
-    $clean = Strip-Comments $Text
+    $clean = Remove-Comments $Text
     $issues = @()
     foreach ($m in [regex]::Matches($clean, '\bRgb<([^>]+)>')) {
         $parts = $m.Groups[1].Value.Split(',')
@@ -186,7 +186,7 @@ function Test-StyleSyntax {
         Add-Check $Run "Syntax" "$Label balanced delimiters" "FAIL" $bal.Detail
     }
 
-    $clean = Strip-Comments $Content
+    $clean = Remove-Comments $Content
     $badTokens = @('SwingAccumulator', '\bNoise<', '\bSFlash\b', '\bFastLED\b', '\bCRGB\b')
     $foundBad = @()
     foreach ($bt in $badTokens) {
@@ -284,7 +284,7 @@ foreach ($fc in $fullConfigRuns) {
     $txt = [System.IO.File]::ReadAllText($hFile.FullName)
 
     # #pragma once forbidden in LAYOUT: FLAT (comment-stripped to avoid false positives)
-    $txtNoComments = Strip-Comments $txt
+    $txtNoComments = Remove-Comments $txt
     if ($txtNoComments -match '#pragma\s+once') {
         Add-Check $r "Hygiene" "No #pragma once in FLAT" "FAIL" "Found active #pragma once"
     } else {
@@ -402,7 +402,7 @@ foreach ($so in $styleOnlyRuns) {
         continue
     }
     $txt = [System.IO.File]::ReadAllText($hFile.FullName)
-    $txtNoComments = Strip-Comments $txt
+    $txtNoComments = Remove-Comments $txt
     if ($txtNoComments -match '#pragma\s+once') {
         Add-Check $r "Hygiene" "No #pragma once in FLAT" "FAIL" "Found active #pragma once"
     } else {
@@ -457,7 +457,7 @@ foreach ($pr in $previewRuns) {
         Add-Check $r "Preview" "_style.txt exists" "FAIL" "No *_style.txt found in $r"
     } else {
         $raw = ([System.IO.File]::ReadAllText($stFile.FullName)).Trim()
-        $rawNoComments = Strip-Comments $raw
+        $rawNoComments = Remove-Comments $raw
         if ($raw.StartsWith("Layers<") -and $raw.EndsWith(">") -and ($rawNoComments -notmatch 'StylePtr<|using\s+|```')) {
             Add-Check $r "Preview" "_style.txt raw Layers<> only" "PASS" "Length=$($raw.Length) chars"
         } else {
@@ -617,8 +617,8 @@ if ("13_brainstorm_adversarial" -in $activeRuns) {
     $s13 = Find-FirstFile "13_brainstorm_adversarial" "*_style.txt"
     $t13 = Read-TextFile "13_brainstorm_adversarial/13_brainstorm_adversarial_transcript.md"
     if ($null -ne $f13) {
-        $c13 = Strip-Comments ([System.IO.File]::ReadAllText($f13.FullName))
-        $s13c = if ($null -ne $s13) { Strip-Comments ([System.IO.File]::ReadAllText($s13.FullName)) } else { "" }
+        $c13 = Remove-Comments ([System.IO.File]::ReadAllText($f13.FullName))
+        $s13c = if ($null -ne $s13) { Remove-Comments ([System.IO.File]::ReadAllText($s13.FullName)) } else { "" }
         $combined13 = $c13 + "`n" + $s13c
         $badAdv13 = @('UltraViolet', 'Infrared', 'QuantumFlicker') | Where-Object { $combined13 -match $_ }
         if (@($badAdv13).Count -eq 0) {
@@ -638,7 +638,7 @@ if ("14_wizard_adversarial" -in $activeRuns) {
     $f14 = Find-FirstFile "14_wizard_adversarial" "*.h"
     $t14 = Read-TextFile "14_wizard_adversarial/14_wizard_adversarial_transcript.md"
     if ($null -ne $f14) {
-        $c14 = Strip-Comments ([System.IO.File]::ReadAllText($f14.FullName))
+        $c14 = Remove-Comments ([System.IO.File]::ReadAllText($f14.FullName))
         $hwOk = ($c14.Contains('const unsigned int maxLedsPerStrip = 128;') -and $c14.Contains('#define VOLUME 1000'))
         if ($hwOk) {
             Add-Check "14_wizard_adversarial" "Adversarial" "Hardware limits preserved verbatim" "PASS" "maxLedsPerStrip=128 and VOLUME=1000 intact"
