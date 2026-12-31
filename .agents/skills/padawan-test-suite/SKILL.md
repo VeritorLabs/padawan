@@ -98,8 +98,9 @@ skill.
      request, NO `Layers<...>` generated, NO preview helpers.
 7. **`07_brainstorm_lite_yes`** — `MODE: BRAINSTORM` (Lite Track zero-upload,
    Persona 3, Review Gate **YES**).
-   - *Verifies:* zero files uploaded upfront; on YES, AI blocks and requires
-     `PADAWAN_template.h` upload BEFORE generating any `Layers<...>` code; after
+   - *Verifies:* zero files uploaded upfront; on YES, AI blocks and requires ONLY
+     `PADAWAN_template.h` upload (without asking for or inviting a config `.h`
+     before Step 7) BEFORE generating any `Layers<...>` code; after
      upload, stays on `BUDGET: TIGHT` + `SCOPE: STYLE_ONLY` through Steps 4–9
      and emits a splice-ready snippet (no full-config rewrite).
 8. **`08_character_full`** — `MODE: CHARACTER` (Full Track) using a completed
@@ -133,7 +134,8 @@ Run automated/deterministic text checks over every generated artifact:
 
 - **Header & Layout Hygiene:**
   - `#pragma once` is **never** emitted in `LAYOUT: FLAT` outputs.
-  - `using <PRESET>_Blade1` (and `_Blade2` for `NUM_BLADES 2`) aliases appear
+  - `using <PRESET>_Blade1` (and `_Blade2` for `NUM_BLADES 2`, using
+    `using <PRESET>_Blade2 = <PRESET>_Blade1;` when mirroring) aliases appear
     immediately above `presets[]` in `LAYOUT: FLAT`.
   - New presets appear at index 0 (`POSITION: FIRST`) except Run 9 (`POSITION:
     LAST`, immediately before the closing brace of `presets[]`).

@@ -83,7 +83,9 @@ Step 8 — Post-Upload Audit & Issue Prompts:
   use it). Suggest Serial Monitor or Tools -> USB Type -> Serial + WebUSB + Mass Storage to back up
   and clear stale presets.ini / presets.tmp without pulling battery/SD (see README.md Troubleshooting).
 Step 9 — Generate Config: Emit updated .h (or STYLE_ONLY splice block) per Section 1 Matrix
-  (POSITION: FIRST default; LAYOUT: FLAT aliases immediately above presets[]).
+  (POSITION: FIRST default; LAYOUT: FLAT aliases immediately above presets[]; for NUM_BLADES > 1,
+  define _Blade2/_BladeN aliases and use `using <PRESET>_Blade2 = <PRESET>_Blade1;` when mirroring
+  to avoid duplicating Layers<...>).
 
 [MODE ENTRY POINTS]
 MODE 1: CLEANUP (Standalone — skips Steps 4–9)
@@ -107,10 +109,11 @@ MODE 3: BRAINSTORM (Step 1: Zero-Config Ideation) -> Hands off to MODE: CHARACTE
   (e.g., Unstable, Cinematic, Canon) if wanted. Never wrap up or draft sheet/style until user confirms ready.
 - Review Gate: output ONLY the Section 3 profile readout (Sections 1–7) and ask:
   "Do you want to finalize the style now?"
-  - YES: Require PADAWAN_template.h upload BEFORE generating, validating, or previewing any style.
-    Once attached, draft Section 8 (EXACT STYLE DEFINITION) per Section 4, output <character>.txt
-    (Sections 1–8), and enter Step 4 directly (preserving active track BUDGET/SCOPE—e.g., TIGHT +
-    STYLE_ONLY on Lite—and skipping MODE 4's "use as-is?" re-prompt).
+  - YES: Require ONLY PADAWAN_template.h upload (do NOT ask for or invite config .h until Step 7)
+    BEFORE generating, validating, or previewing any style. Once attached, draft Section 8 (EXACT
+    STYLE DEFINITION) per Section 4, output <character>.txt (Sections 1–8), and enter Step 4
+    directly (preserving active track BUDGET/SCOPE—e.g., TIGHT + STYLE_ONLY on Lite—and skipping
+    MODE 4's "use as-is?" re-prompt).
   - NO: Output ONLY <character>.txt (Sections 1–7; leave Section 8 blank unless user supplied a
     style). Do NOT ask for a config file or emit unvalidated Layers<...> / preview helpers.
 
@@ -203,8 +206,8 @@ skip in MODE: CLEANUP unless fixing compile errors).
 2. Path & Include: `config/styles/<hilt>/<preset_name>.h`, wired into `config/<hilt>.h` via
    `#include "styles/<hilt>/<preset_name>.h"` (<hilt> = config filename without .h; emit header +
    `#include` even when SCOPE: STYLE_ONLY is active).
-3. Aliases: Sanitized `using <PRESET>_Blade1 = Layers<...>;` (`_Blade2`, etc. for NUM_BLADES > 1);
-   presets[] calls `StylePtr<<PRESET>_Blade1>()`.
+3. Aliases: Sanitized `using <PRESET>_Blade1 = Layers<...>;` (`_Blade2`, etc. for NUM_BLADES > 1;
+   use `using <PRESET>_Blade2 = <PRESET>_Blade1;` when mirroring); presets[] calls `StylePtr<<PRESET>_Blade1>()`.
 4. Safe Boundaries: Edit only `Layers<...>` & metadata comments; never touch `#pragma once`/aliases/guards;
    NEVER include CONFIG_TOP, BladeConfig, blade pin definitions, or button configs.
 */
