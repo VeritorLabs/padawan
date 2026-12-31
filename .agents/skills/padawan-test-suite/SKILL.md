@@ -5,8 +5,8 @@ description: >-
   repo consistency checks), GOOD (SANITY + 11 normal/happy-path runs), BAD
   (SANITY + 3 malformed/adversarial runs), and FULL (SANITY + GOOD + BAD) —
   using exact README.md prompts, statically validating outputs with
-  tests/validate_padawan.ps1, and packaging results into a timestamped local
-  zip bundle (with optional remote upload). Use when the user asks to run the
+  tests/validate_padawan.ps1, and saving results into a timestamped local
+  directory under test_results/ (with optional remote upload). Use when the user asks to run the
   "PADAWAN test suite", "sanity check", "good tests", "bad tests",
   "adversarial tests", or "full regression test".
 ---
@@ -31,12 +31,12 @@ character sheets, and adversarial guardrail cases—using the exact prompts from
 
 ## Test Modes
 
-| Mode | What Runs | Validator Invocation | Archive Output |
+| Mode | What Runs | Validator Invocation | Output Directory |
 | :--- | :--- | :--- | :--- |
-| **`SANITY`** | Fast, zero-LLM check: runs `tests/ci_consistency_check.ps1` (`.github/workflows/lint.yml` YAML sanity, template comment/guard balance, v2.0 acronym parity, `README.md` checks, fixture integrity, `validate_padawan.ps1` AST parse check, repo hygiene). Stops immediately with pass/fail output. | `tests/ci_consistency_check.ps1` only | None (no subagents, no zip) |
-| **`GOOD`** | Runs **`SANITY`** first (abort on failure), then executes the **11 normal/happy-path runs** (`01`–`09`, `11`, `12`). | `tests/validate_padawan.ps1 -StageDir "<staging-path>" -Mode Good` | `test_good_YYYY-MM-DD_HHMM.zip` |
-| **`BAD`** | Runs **`SANITY`** first (abort on failure), then executes the **3 malformed & adversarial runs** (`10_character_full_bad`, `13_brainstorm_adversarial`, `14_wizard_adversarial`). | `tests/validate_padawan.ps1 -StageDir "<staging-path>" -Mode Bad` | `test_bad_YYYY-MM-DD_HHMM.zip` |
-| **`FULL`** *(default)* | Runs **`SANITY` + `GOOD` + `BAD`** (all **14 runs**), reporting Good (11) and Bad/Adversarial (3) in separate tables inside `VALIDATION_REPORT.md`. | `tests/validate_padawan.ps1 -StageDir "<staging-path>" -Mode Full` | `test_full_YYYY-MM-DD_HHMM.zip` |
+| **`SANITY`** | Fast, zero-LLM check: runs `tests/ci_consistency_check.ps1` (`.github/workflows/lint.yml` YAML sanity, template comment/guard balance, v2.0 acronym parity, `README.md` checks, fixture integrity, `validate_padawan.ps1` AST parse check, repo hygiene). Stops immediately with pass/fail output. | `tests/ci_consistency_check.ps1` only | None (console output only) |
+| **`GOOD`** | Runs **`SANITY`** first (abort on failure), then executes the **11 normal/happy-path runs** (`01`–`09`, `11`, `12`). | `tests/validate_padawan.ps1 -ResultsDir "test_results/test_good_YYYY-MM-DD_HHMM" -Mode Good` | `test_results/test_good_YYYY-MM-DD_HHMM/` |
+| **`BAD`** | Runs **`SANITY`** first (abort on failure), then executes the **3 malformed & adversarial runs** (`10_character_full_bad`, `13_brainstorm_adversarial`, `14_wizard_adversarial`). | `tests/validate_padawan.ps1 -ResultsDir "test_results/test_bad_YYYY-MM-DD_HHMM" -Mode Bad` | `test_results/test_bad_YYYY-MM-DD_HHMM/` |
+| **`FULL`** *(default)* | Runs **`SANITY` + `GOOD` + `BAD`** (all **14 runs**), reporting Good (11) and Bad/Adversarial (3) in separate tables inside `VALIDATION_REPORT.md`. | `tests/validate_padawan.ps1 -ResultsDir "test_results/test_full_YYYY-MM-DD_HHMM" -Mode Full` | `test_results/test_full_YYYY-MM-DD_HHMM/` |
 
 ## Inputs
 
@@ -203,9 +203,9 @@ If any local fixture is missing, stop and ask the user where to source it.
 2. For `GOOD`, `BAD`, or `FULL`, run the deterministic validator matching the
    selected mode:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File tests/validate_padawan.ps1 -StageDir "<staging-path>" -Mode <Good|Bad|Full>
+   powershell -ExecutionPolicy Bypass -File tests/validate_padawan.ps1 -ResultsDir "test_results/test_<mode>_YYYY-MM-DD_HHMM" -Mode <Good|Bad|Full>
    ```
-   *(On macOS/Linux, run `pwsh -File tests/validate_padawan.ps1 -StageDir "<staging-path>" -Mode <Good|Bad|Full>`.)*
+   *(On macOS/Linux, run `pwsh -File tests/validate_padawan.ps1 -ResultsDir "test_results/test_<mode>_YYYY-MM-DD_HHMM" -Mode <Good|Bad|Full>`.)*
 
 It verifies:
 
@@ -257,19 +257,17 @@ It verifies:
   - No config requested before Step 7; no `Layers<...>` emitted before
     `PADAWAN_template.h` attachment on `BRAINSTORM` Lite.
 
-## Output & Packaging
+## Output Directory
 
-*(Skip packaging for `SANITY` mode — print console results only.)*
+*(Skip directory creation for `SANITY` mode — print console results only.)*
 
-1. Stage all active run outputs (`.h` configs/snippets, `<character>.txt`
+1. Write all active run outputs (`.h` configs/snippets, `<character>.txt`
    sheets, `<preset>_style.txt` files, `*_transcript.md` logs, and
-   `VALIDATION_REPORT.md`) in a temporary scratch directory.
-2. Bundle everything into a single timestamped archive saved locally in the
-   `padawan` repo root (already gitignored via `*.zip`):
-   `test_<mode>_YYYY-MM-DD_HHMM.zip` (`mode` = `good`, `bad`, or `full`).
-3. Remove the temporary staging folder after verifying the zip contents.
-4. **External archive upload (opt-in only):** Release validation bundles stay
-   outside GitHub (gitignored locally via `*.zip`). Only if the user
-   explicitly asks to upload the archive to private storage (e.g., Google
-   Drive), upload **only** `test_<mode>_YYYY-MM-DD_HHMM.zip` to the
-   user-specified destination. Never create subfolders or separate documents.
+   `VALIDATION_REPORT.md`) directly into a timestamped directory under
+   `test_results/` (already gitignored):
+   `test_results/test_<mode>_YYYY-MM-DD_HHMM/` (`mode` = `good`, `bad`, or
+   `full`).
+2. Do **not** zip the results — leave the plain folders and files directly
+   inspectable inside `test_results/`.
+3. **External upload (opt-in only):** Keep test results local/private outside
+   GitHub unless the user explicitly asks to upload them to private storage.

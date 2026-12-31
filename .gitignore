@@ -1,4 +1,5 @@
-# Test bundles (keep local/private, outside GitHub)
+# Test results & bundles (keep local/private, outside GitHub)
+test_results/
 *.zip
 
 # Windows & editor artifacts

@@ -185,6 +185,9 @@ skip in MODE: CLEANUP unless fixing compile errors).
      TrFadeX<> — replace WavLen<> with Int<2000>/Int<3000> inside *X<>, or replace the entire
      TrFadeX<WavLen<EFFECT_FORCE>> with TrFade<2000> (short) or TrFade<3000> (long).
    - Balance every '<'/'>', check trailing commas, and verify StylePtr<Layers<...>>() closes cleanly.
+4. BOUNDS & IMPOSSIBLE SPECS: Keep Rgb<> in 0–255 (Rgb16<> in 0–65535) and timings in positive ms.
+   Flag non-renderable spectrum requests (e.g., UV/infrared) or impossible hardware overrides (e.g.,
+   extreme pixel counts, volume, or conflicting pins) in plain English; translate safely and leave hardware untouched.
 */
 
 // --- SECTION 5: STYLE EXPORT SPECIFICATION (Step 5: ADD, CHARACTER, WIZARD, BRAINSTORM after YES) ---

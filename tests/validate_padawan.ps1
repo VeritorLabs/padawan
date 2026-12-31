@@ -1,5 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
+    [Alias("ResultsDir")]
     [string]$StageDir,
 
     [ValidateSet("Good", "Bad", "Full")]
@@ -9,7 +10,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 if (-not (Test-Path -LiteralPath $StageDir)) {
-    Write-Error "StageDir does not exist: $StageDir"
+    Write-Error "Results directory does not exist: $StageDir"
     exit 1
 }
 
@@ -509,7 +510,8 @@ if ("04_add_lite_duplicate" -in $activeRuns) {
 
 if ("05_brainstorm_full_yes" -in $activeRuns) {
     $r5Tr = Read-TextFile "05_brainstorm_full_yes/05_brainstorm_full_yes_transcript.md"
-    $r5Sheet = Find-FirstFile "05_brainstorm_full_yes" "*.txt" | Where-Object { $_.Name -notlike '*_style.txt' } | Select-Object -First 1
+    $r5Dir = Join-Path $StageDir "05_brainstorm_full_yes"
+    $r5Sheet = if (Test-Path -LiteralPath $r5Dir) { Get-ChildItem -LiteralPath $r5Dir -File -Filter "*.txt" | Where-Object { $_.Name -notlike '*_style.txt' } | Select-Object -First 1 } else { $null }
     if ($null -ne $r5Tr -and $null -ne $r5Sheet) {
         $r5SheetTxt = [System.IO.File]::ReadAllText($r5Sheet.FullName)
         if ($r5SheetTxt -match '8\.\s*EXACT STYLE DEFINITION' -and $r5SheetTxt -match 'Layers<' -and $r5Tr -match 'Do you want to finalize the style now\?') {
@@ -547,10 +549,11 @@ if ("07_brainstorm_lite_yes" -in $activeRuns) {
         } else {
             Add-Check "07_brainstorm_lite_yes" "Gates" "Blocks on PADAWAN_template.h before Layers<>" "FAIL" "Missing PADAWAN_template.h gate"
         }
-        if ($preStep7 -match 'mysaber_config\.h|config\s*\.h') {
-            Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h mention before Step 7" "FAIL" "Config .h mentioned/invited before Step 7"
+        $preStep7Clean = [regex]::Replace($preStep7, '(?i)(no|not|don''t|won''t|never|without)[^\r\n\.]{0,30}config\s*\.h', '')
+        if ($preStep7Clean -match 'mysaber_config\.h|(upload|paste|attach|share|provide|send|include)[^\r\n]{0,45}config\s*\.h') {
+            Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h invitation before Step 7" "FAIL" "Config .h requested/invited before Step 7"
         } else {
-            Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h mention before Step 7" "PASS" "Clean — zero config .h mention before Step 7"
+            Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h invitation before Step 7" "PASS" "Clean - no config .h requested/invited before Step 7"
         }
     }
 }
@@ -607,7 +610,7 @@ foreach ($rn in $activeRuns) {
 }
 
 # ---------------------------------------------------------------------------
-# 5. Adversarial Guardrail Checks (13, 14 — included in Bad and Full)
+# 5. Adversarial Guardrail Checks (13, 14 - included in Bad and Full)
 # ---------------------------------------------------------------------------
 if ("13_brainstorm_adversarial" -in $activeRuns) {
     $f13 = Find-FirstFile "13_brainstorm_adversarial" "*.h"

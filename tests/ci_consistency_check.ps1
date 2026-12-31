@@ -10,7 +10,7 @@ function Check-True {
         $script:passes++
         Write-Output "[PASS] $Label"
     } else {
-        $msg = if ($Detail) { "$Label — $Detail" } else { $Label }
+        $msg = if ($Detail) { "$Label - $Detail" } else { $Label }
         $script:failures.Add($msg)
         Write-Output "[FAIL] $msg"
     }
@@ -210,7 +210,11 @@ if (Test-Path -LiteralPath $wfPath) {
     Check-True "Workflow: no tab indentation in YAML" ($wfText -notmatch "`t")
 }
 
-# 9. Repository hygiene (no personal Drive IDs / workingversion / tracked zips or workspace files)
+# 9. Repository hygiene (no personal Drive IDs / workingversion / tracked test_results, zips, or workspace files)
+$gitignorePath = Join-Path $repoRoot ".gitignore"
+$gitignoreText = if (Test-Path -LiteralPath $gitignorePath) { [System.IO.File]::ReadAllText($gitignorePath) } else { "" }
+Check-True "Repo hygiene: .gitignore ignores test_results/" ($gitignoreText -match '(?m)^test_results/\s*$')
+
 $tracked = @()
 try {
     $tracked = @(git -C $repoRoot ls-files 2>$null)
@@ -218,8 +222,8 @@ try {
     $tracked = @()
 }
 if ($tracked.Count -gt 0) {
-    $badTracked = @($tracked | Where-Object { $_ -match '\.zip$|\.code-workspace$' })
-    Check-True "Repo hygiene: no tracked *.zip or *.code-workspace" ($badTracked.Count -eq 0) ($badTracked -join ', ')
+    $badTracked = @($tracked | Where-Object { $_ -match '^test_results/|\.zip$|\.code-workspace$' })
+    Check-True "Repo hygiene: no tracked test_results/, *.zip, or *.code-workspace" ($badTracked.Count -eq 0) ($badTracked -join ', ')
 
     $leakHits = @()
     foreach ($f in $tracked) {
