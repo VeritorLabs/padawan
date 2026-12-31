@@ -1,4 +1,4 @@
-# Test bundles (keep these in GitHub Releases or Drive)
+# Test bundles (keep local/private, outside GitHub)
 *.zip
 
 # Windows & editor artifacts
@@ -6,6 +6,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 .vscode/
+*.code-workspace
 *.bak
 *.tmp
 sync.ffs_db

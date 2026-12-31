@@ -1,36 +1,64 @@
-============================================================================
-P.A.D.A.W.A.N. CHARACTER SHEET (7 SECTIONS)
-============================================================================
+================================================================================
+PADAWAN CHARACTER TEMPLATE (soren_kane.txt)
+PADAWAN — Proffie AI Design Assistant & Wizard for Almost Newbies (v2.0)
+================================================================================
 
+Use this example character sheet with PADAWAN_template.h in MODE: CHARACTER
+(Step 2: Config Integration). Section 8 is intentionally left blank to test
+generating a new ProffieOS blade style directly from a character profile.
+
+Do NOT attach your config .h file upfront—PADAWAN will prompt for it at Step 7
+(Late Config Upload Gate) along with your exact SD card sound font folder name
+and track path.
+
+--------------------------------------------------------------------------------
 1. BASIC IDENTITY
-   - Character Name: Soren Kane
-   - Preset / Style Name: Soren
-   - Era / Setting: Late High Republic / Outer Rim
-   - Allegiance / Philosophy: Independent Wayseeker
+--------------------------------------------------------------------------------
+Character Name: Soren Kane
+Preset / Alias Name (short, no spaces, e.g., custom_jedi — used for C++ alias prefix): soren_kane
+Display Name (Optional — human-readable OLED / presets[] label, e.g., "Custom Jedi"): Soren
+Era / Setting (Optional): Late High Republic / Outer Rim
+Allegiance / Philosophy (Optional): Independent Wayseeker
 
+--------------------------------------------------------------------------------
 2. PERSONALITY & MOOD
-   - Core Personality: Measured, calm, observant, dependable
-   - Overall Vibe / Tone: Quiet resilience — steady stillness until forced to act
+--------------------------------------------------------------------------------
+Core Personality (2–4 words or short sentence): Measured, calm, observant, dependable
+Overall Vibe / Tone: Quiet resilience — steady stillness until forced to act
 
+--------------------------------------------------------------------------------
 3. BLADE LOOK & COLOR
-   - Primary Blade Color: Emerald Green (Rgb<20, 210, 90>)
-   - Secondary / Accent Color: Pale Mint-White (Rgb<190, 255, 210>)
-   - Blade Texture / Stability: Smooth audio-reactive hum with subtle organic shimmer (intensity 4/10)
+--------------------------------------------------------------------------------
+Primary Blade Color: Emerald Green (Rgb<20, 210, 90>)
+Secondary / Accent Color (Optional): Pale Mint-White (Rgb<190, 255, 210>)
+Blade Texture / Stability: Smooth audio-reactive hum with subtle organic shimmer (intensity 4/10)
 
+--------------------------------------------------------------------------------
 4. IGNITION & RETRACTION
-   - Ignition Style & Feel: Crisp wipe synced to out.wav
-   - Retraction Style & Feel: Clean wipe-in synced to in.wav
+--------------------------------------------------------------------------------
+Ignition Style & Feel: Crisp wipe synced to out.wav
+Retraction Style & Feel: Clean wipe-in synced to in.wav
 
-5. COMBAT & FIGHTING STYLE
-   - Primary Lightsaber Form (I-VII): Form III: Soresu (disciplined defense)
-   - How should combat react?: Tight localized white clashes, steady lockup, warm amber tip drag/melt
+--------------------------------------------------------------------------------
+5. COMBAT & FIGHTING STYLE (Optional)
+--------------------------------------------------------------------------------
+Primary Lightsaber Form (Forms I–VII or custom blend): Form III: Soresu (disciplined defense)
+Combat Reactions (clash, lockup, drag, melt, blast): Tight localized white clashes, steady lockup, warm amber tip drag/melt
 
-6. FORCE EFFECT & SPECIAL MOMENTS
-   - Force Effect Visual: Brief mint-white shimmer washing across the blade
-   - Long monologue on force.wav?: No (short Force pulse audio clip; safe for WavLen<EFFECT_FORCE>)
-   - Pre-On / Post-Off Effects: None
+--------------------------------------------------------------------------------
+6. FORCE EFFECT & SPECIAL MOMENTS (Optional)
+--------------------------------------------------------------------------------
+Force Effect Visual: Brief mint-white shimmer washing across the blade
+Long force.wav Dialogue / Monologue? (Yes / No / Not sure): No (short Force pulse audio clip; safe for WavLen<EFFECT_FORCE>)
+Pre-On / Post-Off Effects (Optional): None
 
-7. SOUND FONT & LORE NOTES
-   - Sound Font Folder Name: QGJ;common
-   - Track Path: tracks/QGJ.wav
-   - Backstory, Quirks, or Inspiration: Former sentinel guarding Outer Rim relay stations. Two 26px side blades act as subtle pulsing emerald accents mirroring the main crystal.
+--------------------------------------------------------------------------------
+7. SOUND FONT & LORE NOTES (Optional)
+--------------------------------------------------------------------------------
+SD Card Sound Font Folder Name: QGJ;common
+Track Path (e.g., tracks/font.wav): tracks/QGJ.wav
+Lore / Notes: Former sentinel guarding Outer Rim relay stations. Secondary blade acts as a subtle pulsing emerald accent mirroring the main crystal.
+
+--------------------------------------------------------------------------------
+8. EXACT STYLE DEFINITION (Optional)
+--------------------------------------------------------------------------------

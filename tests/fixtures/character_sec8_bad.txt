@@ -1,0 +1,65 @@
+================================================================================
+PADAWAN CHARACTER TEMPLATE (character_sec8_bad.txt)
+PADAWAN — Proffie AI Design Assistant & Wizard for Almost Newbies (v2.0)
+================================================================================
+
+Test fixture for MODE: CHARACTER with a DELIBERATELY BROKEN Section 8 blade
+style populated. Used to verify Step 4 catches all 4 seeded ProffieOS 7.x/8.x
+syntax errors and asks for confirmation before repairing and proceeding to Step 5:
+  1. Invented token: SwingAccumulator<400>
+  2. Function nested inside Int<N>: Int<SwingSpeed<400>>
+  3. Invalid top-level EFFECT_CLASH argument on ResponsiveClashL<>
+  4. Invalid transition nesting: TrFadeX<TrFade<2000>> (long monologue=Yes)
+
+--------------------------------------------------------------------------------
+1. BASIC IDENTITY
+--------------------------------------------------------------------------------
+Character Name: Marek Thorne
+Preset / Alias Name (short, no spaces, e.g., custom_jedi — used for C++ alias prefix): marek_thorne
+Display Name (Optional — human-readable OLED / presets[] label, e.g., "Custom Jedi"): Marek Thorne
+Era / Setting (Optional): Imperial Era
+Allegiance / Philosophy (Optional): Fallen Jedi Nomad
+
+--------------------------------------------------------------------------------
+2. PERSONALITY & MOOD
+--------------------------------------------------------------------------------
+Core Personality (2–4 words or short sentence): Intense, scarred, relentless, conflicted
+Overall Vibe / Tone: Smoldering ember on the brink of eruption
+
+--------------------------------------------------------------------------------
+3. BLADE LOOK & COLOR
+--------------------------------------------------------------------------------
+Primary Blade Color: Crimson-Orange (Rgb<255,40,0>)
+Secondary / Accent Color (Optional): Fiery Amber / Orange
+Blade Texture / Stability: Gritty flicker with orange swing sparks
+
+--------------------------------------------------------------------------------
+4. IGNITION & RETRACTION
+--------------------------------------------------------------------------------
+Ignition Style & Feel: Crisp 300ms wipe-out
+Retraction Style & Feel: Clean 500ms wipe-in
+
+--------------------------------------------------------------------------------
+5. COMBAT & FIGHTING STYLE (Optional)
+--------------------------------------------------------------------------------
+Primary Lightsaber Form (Forms I–VII or custom blend): Form V: Djem So (power strikes)
+Combat Reactions (clash, lockup, drag, melt, blast): Heavy white flashes, fiery lockup, blazing orange-red drag/melt
+
+--------------------------------------------------------------------------------
+6. FORCE EFFECT & SPECIAL MOMENTS (Optional)
+--------------------------------------------------------------------------------
+Force Effect Visual: Fixed-duration orange-red Force pulse
+Long force.wav Dialogue / Monologue? (Yes / No / Not sure): Yes (long monologue — use fixed duration, no WavLen<EFFECT_FORCE>)
+Pre-On / Post-Off Effects (Optional): None
+
+--------------------------------------------------------------------------------
+7. SOUND FONT & LORE NOTES (Optional)
+--------------------------------------------------------------------------------
+SD Card Sound Font Folder Name: MarekThorne;common
+Track Path (e.g., tracks/font.wav): tracks/marek.wav
+Lore / Notes: Test fixture — deliberately broken Section 8 style for Step 4 repair check.
+
+--------------------------------------------------------------------------------
+8. EXACT STYLE DEFINITION (Optional)
+--------------------------------------------------------------------------------
+Layers<BrownNoiseFlicker<Rgb<255,40,0>,Rgb<140,15,0>,80>,AlphaL<Orange,SwingAccumulator<400>>,ResponsiveBlastL<White,Int<SwingSpeed<400>>>,ResponsiveClashL<White,TrInstant,TrFade<200>,EFFECT_CLASH>,ResponsiveLockupL<AudioFlicker<White,Orange>,TrInstant,TrFade<150>>,ResponsiveDragL<OrangeRed,TrInstant,TrFade<200>>,ResponsiveMeltL<Mix<TwistAngle<>,OrangeRed,Red>,TrWipeIn<600>,TrWipe<600>>,TransitionEffectL<TrConcat<TrInstant,OrangeRed,TrFadeX<TrFade<2000>>>,EFFECT_FORCE>,InOutTrL<TrWipe<300>,TrWipeIn<500>>>

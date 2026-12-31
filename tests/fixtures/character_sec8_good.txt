@@ -1,0 +1,61 @@
+================================================================================
+PADAWAN CHARACTER TEMPLATE (character_sec8_good.txt)
+PADAWAN — Proffie AI Design Assistant & Wizard for Almost Newbies (v2.0)
+================================================================================
+
+Test fixture for MODE: CHARACTER with a VALID Section 8 blade style already
+populated. Used to verify the standalone Section 8 prompt ("Use it as-is, or
+make changes?") routes through Step 4 -> Step 5 -> Step 6 -> Step 7 -> Step 9.
+
+--------------------------------------------------------------------------------
+1. BASIC IDENTITY
+--------------------------------------------------------------------------------
+Character Name: Lyra Vance
+Preset / Alias Name (short, no spaces, e.g., custom_jedi — used for C++ alias prefix): lyra_vance
+Display Name (Optional — human-readable OLED / presets[] label, e.g., "Custom Jedi"): Lyra Vance
+Era / Setting (Optional): New Republic
+Allegiance / Philosophy (Optional): Jedi Watchman
+
+--------------------------------------------------------------------------------
+2. PERSONALITY & MOOD
+--------------------------------------------------------------------------------
+Core Personality (2–4 words or short sentence): Poised, vigilant, diplomatic, swift
+Overall Vibe / Tone: Refined grace masking razor-sharp readiness
+
+--------------------------------------------------------------------------------
+3. BLADE LOOK & COLOR
+--------------------------------------------------------------------------------
+Primary Blade Color: Royal Violet (Rgb<120,0,255>)
+Secondary / Accent Color (Optional): Pale Lavender-White (Rgb<220,180,255>)
+Blade Texture / Stability: Smooth audio-flicker with subtle lavender swing brightening
+
+--------------------------------------------------------------------------------
+4. IGNITION & RETRACTION
+--------------------------------------------------------------------------------
+Ignition Style & Feel: Crisp 300ms wipe-out
+Retraction Style & Feel: Clean 500ms wipe-in
+
+--------------------------------------------------------------------------------
+5. COMBAT & FIGHTING STYLE (Optional)
+--------------------------------------------------------------------------------
+Primary Lightsaber Form (Forms I–VII or custom blend): Form II: Makashi (precision fencing)
+Combat Reactions (clash, lockup, drag, melt, blast): Responsive white blast, pale lavender-white clash, flickering white/violet lockup, warm orange drag/melt
+
+--------------------------------------------------------------------------------
+6. FORCE EFFECT & SPECIAL MOMENTS (Optional)
+--------------------------------------------------------------------------------
+Force Effect Visual: Sweeping lavender-violet Force pulse matched to force.wav
+Long force.wav Dialogue / Monologue? (Yes / No / Not sure): No (short Force pulse audio clip)
+Pre-On / Post-Off Effects (Optional): None
+
+--------------------------------------------------------------------------------
+7. SOUND FONT & LORE NOTES (Optional)
+--------------------------------------------------------------------------------
+SD Card Sound Font Folder Name: LyraVance;common
+Track Path (e.g., tracks/font.wav): tracks/lyra.wav
+Lore / Notes: Test fixture — valid Section 8 style populated.
+
+--------------------------------------------------------------------------------
+8. EXACT STYLE DEFINITION (Optional)
+--------------------------------------------------------------------------------
+Layers<AudioFlicker<Rgb<120,0,255>,Rgb<70,0,180>>,AlphaL<Rgb<220,180,255>,Scale<SwingSpeed<400>,Int<0>,Int<16000>>>,ResponsiveBlastL<White>,ResponsiveClashL<Rgb<235,210,255>,TrInstant,TrFade<200>>,ResponsiveLockupL<AudioFlicker<White,Rgb<180,100,255>>,TrInstant,TrFade<150>>,ResponsiveDragL<BrownNoiseFlicker<OrangeRed,Orange,150>,TrInstant,TrFade<200>>,ResponsiveMeltL<Mix<TwistAngle<>,OrangeRed,Red>,TrWipeIn<600>,TrWipe<600>>,TransitionEffectL<TrConcat<TrWipe<300>,Rgb<210,160,255>,TrFadeX<WavLen<EFFECT_FORCE>>>,EFFECT_FORCE>,InOutTrL<TrWipe<300>,TrWipeIn<500>>>

@@ -48,10 +48,9 @@ Pass the latest target files in priority order:
    - `templates/PADAWAN_template.h`
    - `templates/character_template.txt`
    *(Or any specific files attached/named by the user.)*
-2. **Google Drive fallback (only if local files are unavailable or the user asks
-   to audit Drive copies):** Use `gdrive` / `gdocs` to read the current working
-   copies (`PADAWAN_template-workingversion.h`, `README.md`,
-   `character_template`) and ignore older archive/duplicate copies.
+2. **External / remote copies (opt-in only):** Only if the user explicitly asks
+   to audit remote copies (e.g., Google Drive/Docs), read the files the user
+   specifies and ignore older archive/duplicate copies.
 3. **ProffieOS source headers (optional verification):** If a local `ProffieOS/`
    checkout is accessible, cross-check C++ signatures, types, prop behavior, and
    `presets.ini` rules directly against `styles/`, `functions/`, `props/`, and

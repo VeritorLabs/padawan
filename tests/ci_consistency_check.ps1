@@ -1,0 +1,204 @@
+$ErrorActionPreference = "Stop"
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$failures = New-Object System.Collections.Generic.List[string]
+$passes = 0
+
+function Check-True {
+    param([string]$Label, [bool]$Condition, [string]$Detail = "")
+    if ($Condition) {
+        $script:passes++
+        Write-Output "[PASS] $Label"
+    } else {
+        $msg = if ($Detail) { "$Label — $Detail" } else { $Label }
+        $script:failures.Add($msg)
+        Write-Output "[FAIL] $msg"
+    }
+}
+
+function Strip-Comments {
+    param([string]$Text)
+    $t = [regex]::Replace($Text, '/\*[\s\S]*?\*/', '')
+    $t = [regex]::Replace($t, '//[^\r\n]*', '')
+    return $t
+}
+
+function Test-BalancedDelims {
+    param([string]$Text)
+    $clean = Strip-Comments $Text
+    $angle = 0; $paren = 0; $brace = 0
+    foreach ($ch in $clean.ToCharArray()) {
+        switch ($ch) {
+            '<' { $angle++ }
+            '>' { $angle--; if ($angle -lt 0) { return $false } }
+            '(' { $paren++ }
+            ')' { $paren--; if ($paren -lt 0) { return $false } }
+            '{' { $brace++ }
+            '}' { $brace--; if ($brace -lt 0) { return $false } }
+        }
+    }
+    return ($angle -eq 0 -and $paren -eq 0 -and $brace -eq 0)
+}
+
+function Test-ResponsiveClashClean {
+    param([string]$Text)
+    $clean = Strip-Comments $Text
+    $idx = 0
+    while ($true) {
+        $m = $clean.IndexOf("ResponsiveClashL<", $idx)
+        if ($m -lt 0) { break }
+        $start = $m + "ResponsiveClashL<".Length
+        $depth = 1
+        $pos = $start
+        $argStart = $start
+        $topArgs = New-Object System.Collections.Generic.List[string]
+        while ($pos -lt $clean.Length -and $depth -gt 0) {
+            $c = $clean[$pos]
+            if ($c -eq '<') { $depth++ }
+            elseif ($c -eq '>') {
+                $depth--
+                if ($depth -eq 0) { $topArgs.Add($clean.Substring($argStart, $pos - $argStart).Trim()) }
+            }
+            elseif ($c -eq ',' -and $depth -eq 1) {
+                $topArgs.Add($clean.Substring($argStart, $pos - $argStart).Trim())
+                $argStart = $pos + 1
+            }
+            $pos++
+        }
+        if ($topArgs.Count -gt 6) { return $false }
+        foreach ($a in $topArgs) {
+            if ($a -match '^EFFECT_' -or $a -match '\bHUMP\b') { return $false }
+        }
+        $idx = $start
+    }
+    return $true
+}
+
+# Read core files
+$tplPath   = Join-Path $repoRoot "templates/PADAWAN_template.h"
+$readmePath= Join-Path $repoRoot "README.md"
+$charTpl   = Join-Path $repoRoot "templates/character_template.txt"
+$cfgPath   = Join-Path $repoRoot "examples/mysaber_config.h"
+$sorenPath = Join-Path $repoRoot "examples/soren_kane.txt"
+$goodPath  = Join-Path $repoRoot "tests/fixtures/character_sec8_good.txt"
+$badPath   = Join-Path $repoRoot "tests/fixtures/character_sec8_bad.txt"
+
+$tpl   = [System.IO.File]::ReadAllText($tplPath)
+$rdme  = [System.IO.File]::ReadAllText($readmePath)
+$ctpl  = [System.IO.File]::ReadAllText($charTpl)
+$cfg   = [System.IO.File]::ReadAllText($cfgPath)
+$soren = [System.IO.File]::ReadAllText($sorenPath)
+$good  = [System.IO.File]::ReadAllText($goodPath)
+$bad   = [System.IO.File]::ReadAllText($badPath)
+
+# 1. PADAWAN_template.h hygiene
+$openC  = ([regex]::Matches($tpl, '/\*')).Count
+$closeC = ([regex]::Matches($tpl, '\*/')).Count
+Check-True "Template: balanced block comments" ($openC -eq $closeC -and $openC -gt 0) "open=$openC, close=$closeC"
+
+$tplNoComments = Strip-Comments $tpl
+Check-True "Template: balanced #ifndef/#define/#endif outside comments" (
+    $tplNoComments -match '#ifndef PROFFIEOS_PADAWAN_TEMPLATE_H' -and
+    $tplNoComments -match '#define PROFFIEOS_PADAWAN_TEMPLATE_H' -and
+    $tplNoComments -match '#endif'
+)
+Check-True "Template: metadata header fields present" (
+    $tpl -match 'Version:\s*v2\.0' -and
+    $tpl -match 'Proffie AI Design Assistant & Wizard for Almost Newbies' -and
+    $tpl -match 'MIT License' -and
+    $tpl -match 'Review Note:'
+)
+Check-True "Template: mirrored Blade2 alias convention documented" ($tpl -match 'using <PRESET>_Blade2 = <PRESET>_Blade1;')
+Check-True "Template: BRAINSTORM YES blocks config .h until Step 7" ($tpl -match 'Require ONLY PADAWAN_template\.h upload')
+
+# 2. Version & acronym parity across docs/templates/examples
+foreach ($pair in @(
+    @{ Name = "PADAWAN_template.h"; Text = $tpl },
+    @{ Name = "README.md";          Text = $rdme },
+    @{ Name = "character_template.txt"; Text = $ctpl },
+    @{ Name = "soren_kane.txt";     Text = $soren }
+)) {
+    Check-True "Parity ($($pair.Name)): no dotted P.A.D.A.W.A.N." ($pair.Text -notmatch 'P\.A\.D\.A\.W\.A\.N\.')
+}
+Check-True "Parity: character_template.txt is v2.0" ($ctpl -match '\(v2\.0\)')
+Check-True "Parity: soren_kane.txt is v2.0" ($soren -match '\(v2\.0\)')
+
+# 3. README.md checks
+foreach ($mode in @('MODE: CLEANUP', 'MODE: ADD', 'MODE: BRAINSTORM', 'MODE: CHARACTER', 'MODE: WIZARD')) {
+    Check-True "README: contains $mode" ($rdme.Contains($mode))
+}
+Check-True "README: referenced templates exist" (
+    $rdme.Contains('templates/PADAWAN_template.h') -and
+    $rdme.Contains('templates/character_template.txt') -and
+    (Test-Path -LiteralPath $tplPath) -and
+    (Test-Path -LiteralPath $charTpl)
+)
+Check-True "README: no capitalized 'Profezzorn' typo" ($rdme -cnotmatch 'Profezzorn')
+
+$rdmeNoFences = [regex]::Replace($rdme, '```[\s\S]*?```', '')
+$gdocsEscapes = [regex]::Matches($rdmeNoFences, '\\[+|&~!)]')
+Check-True "README: no stray Google Docs backslash escapes" ($gdocsEscapes.Count -eq 0) "found=$($gdocsEscapes.Count)"
+
+# 4. examples/mysaber_config.h
+Check-True "mysaber_config.h: no #pragma once" ($cfg -notmatch '#pragma\s+once')
+Check-True "mysaber_config.h: balanced delimiters" (Test-BalancedDelims $cfg)
+$ifdefCount = ([regex]::Matches($cfg, '(?m)^#ifdef\b')).Count
+$endifCount = ([regex]::Matches($cfg, '(?m)^#endif\b')).Count
+Check-True "mysaber_config.h: balanced #ifdef/#endif" ($ifdefCount -eq $endifCount -and $ifdefCount -eq 4) "ifdef=$ifdefCount, endif=$endifCount"
+Check-True "mysaber_config.h: NUM_BLADES 2 and NUM_BUTTONS 2" ($cfg -match '#define NUM_BLADES 2' -and $cfg -match '#define NUM_BUTTONS 2')
+
+# 5. examples/soren_kane.txt (Sections 1-8 present, Section 8 blank)
+$sorenSec8Idx = $soren.IndexOf("8. EXACT STYLE DEFINITION")
+$sorenSec8Body = if ($sorenSec8Idx -ge 0) {
+    $soren.Substring($sorenSec8Idx) -replace '8\. EXACT STYLE DEFINITION[^\r\n]*|-|\s', ''
+} else { "MISSING" }
+Check-True "soren_kane.txt: Sections 1-8 present and Section 8 blank" ($sorenSec8Idx -ge 0 -and $sorenSec8Body -eq "")
+
+# 6. tests/fixtures/character_sec8_good.txt (valid Section 8)
+$goodSec8Match = [regex]::Match($good, '(?s)8\. EXACT STYLE DEFINITION[^\r\n]*\r?\n-+\r?\n\s*(Layers<.+)[\s]*$')
+Check-True "character_sec8_good.txt: Section 8 has Layers<...>" $goodSec8Match.Success
+if ($goodSec8Match.Success) {
+    $gs = $goodSec8Match.Groups[1].Value.Trim()
+    Check-True "character_sec8_good.txt: balanced delimiters" (Test-BalancedDelims $gs)
+    Check-True "character_sec8_good.txt: zero invented tokens" ($gs -notmatch 'SwingAccumulator|\bNoise<|\bSFlash\b')
+    Check-True "character_sec8_good.txt: no funcs inside Int<N>" ($gs -notmatch 'Int<[^>]*[A-Za-z<]')
+    Check-True "character_sec8_good.txt: no TrFade inside TrFadeX" ($gs -notmatch 'TrFadeX\s*<\s*TrFade')
+    Check-True "character_sec8_good.txt: valid ResponsiveClashL signature" (Test-ResponsiveClashClean $gs)
+}
+
+# 7. tests/fixtures/character_sec8_bad.txt (deliberately seeded 4 errors)
+Check-True "character_sec8_bad.txt: seeds SwingAccumulator" ($bad -match 'SwingAccumulator<400>')
+Check-True "character_sec8_bad.txt: seeds Int<SwingSpeed<400>>" ($bad -match 'Int<SwingSpeed<400>>')
+Check-True "character_sec8_bad.txt: seeds ResponsiveClashL EFFECT_CLASH" (-not (Test-ResponsiveClashClean $bad))
+Check-True "character_sec8_bad.txt: seeds TrFadeX<TrFade<2000>>" ($bad -match 'TrFadeX<TrFade<2000>>')
+
+# 8. Repository hygiene (no personal Drive IDs / workingversion / tracked zips or workspace files)
+$tracked = @()
+try {
+    $tracked = @(git -C $repoRoot ls-files 2>$null)
+} catch {
+    $tracked = @()
+}
+if ($tracked.Count -gt 0) {
+    $badTracked = @($tracked | Where-Object { $_ -match '\.zip$|\.code-workspace$' })
+    Check-True "Repo hygiene: no tracked *.zip or *.code-workspace" ($badTracked.Count -eq 0) ($badTracked -join ', ')
+
+    $leakHits = @()
+    foreach ($f in $tracked) {
+        if ($f -eq 'tests/ci_consistency_check.ps1') { continue }
+        $full = Join-Path $repoRoot $f
+        if (Test-Path -LiteralPath $full) {
+            $content = [System.IO.File]::ReadAllText($full)
+            if ($content -match '1p1U5tvtK7mFxAcin|workingversion') {
+                $leakHits += $f
+            }
+        }
+    }
+    Check-True "Repo hygiene: no personal Drive IDs or workingversion refs" ($leakHits.Count -eq 0) ($leakHits -join ', ')
+}
+
+Write-Output "=== CI CONSISTENCY SUMMARY: PASS=$passes | FAIL=$($failures.Count) ==="
+if ($failures.Count -gt 0) {
+    exit 1
+}
+exit 0

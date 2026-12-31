@@ -1,0 +1,16 @@
+name: PADAWAN Consistency Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  consistency:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run static consistency checks
+        shell: pwsh
+        run: ./tests/ci_consistency_check.ps1

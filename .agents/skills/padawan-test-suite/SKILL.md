@@ -6,7 +6,7 @@ description: >-
   prompts from README.md, statically validating outputs against
   PADAWAN_template.h and examples/mysaber_config.h, and packaging all outputs,
   transcripts, and VALIDATION_REPORT.md into a timestamped local zip bundle
-  (with optional Google Drive upload). Use when the user asks to run the
+  (with optional remote upload). Use when the user asks to run the
   "PADAWAN test suite", "sanity check run", or "end-to-end regression test".
 ---
 
@@ -27,22 +27,22 @@ validating every output against `templates/PADAWAN_template.h`.
   `templates/PADAWAN_template.h`, `README.md`, or
   `templates/character_template.txt`.
 
-## Inputs (Local-First, Drive Fallback)
+## Inputs
 
-Use local repository files by default:
+Use local repository files:
 
 - **Template contract:** `templates/PADAWAN_template.h`
 - **Active base config:** `examples/mysaber_config.h` (`Proffieboard v3`,
   `NUM_BLADES 2`, `NUM_BUTTONS 2`, `saber_fett263_buttons.h`)
 - **Character sheet template:** `templates/character_template.txt`
-- **Example character sheet:** `examples/soren_kane.txt` (if present, or output
-  from a `BRAINSTORM` pass)
+- **Example character sheet (blank Section 8):** `examples/soren_kane.txt`
+- **Section-8 character fixtures:** `tests/fixtures/character_sec8_good.txt`
+  (valid) and `tests/fixtures/character_sec8_bad.txt` (deliberately broken)
 - **Prompt source:** `README.md` (use the exact mode prompts verbatim)
 - **Sample blade style:** `examples/proffie_blade_style.txt`
+- **Static validator:** `tests/validate_padawan.ps1`
 
-If any local fixture is missing, fall back to Google Drive (`Star Wars /
-PADAWAN`, folder ID `1p1U5tvtK7mFxAcin_u7U-o4fLRa6tGVy`) via the `gdrive`
-skill.
+If any local fixture is missing, stop and ask the user where to source it.
 
 ## Execution Architecture (Isolated Subagent Runs)
 
@@ -57,7 +57,7 @@ skill.
 - **Static/text validation only:** Do **not** invoke `arduino-cli` or compile
   firmware unless the user explicitly asks for a compile pass.
 
-## Test Matrix (10 Runs + Validation Report)
+## Test Matrix (12 Runs + Validation Report)
 
 1. **`01_cleanup_full`** — `MODE: CLEANUP` (Full Track: `BUDGET: FULL`,
    `SCOPE: FULL_CONFIG`, `LAYOUT: FLAT`) against `examples/mysaber_config.h`.
@@ -103,41 +103,64 @@ skill.
      before Step 7) BEFORE generating any `Layers<...>` code; after
      upload, stays on `BUDGET: TIGHT` + `SCOPE: STYLE_ONLY` through Steps 4–9
      and emits a splice-ready snippet (no full-config rewrite).
-8. **`08_character_full`** — `MODE: CHARACTER` (Full Track) using a completed
-   character sheet (with Section 8 populated, e.g. from Run 5 or
-   `examples/soren_kane.txt`) into `examples/mysaber_config.h`.
+8. **`08_character_full_blank`** — `MODE: CHARACTER` (Full Track) using
+   `examples/soren_kane.txt` (Sections 1–7 populated, **Section 8 blank**) into
+   `examples/mysaber_config.h`.
+   - *Verifies:* skips `"use as-is?"` prompt, designs a fresh ProffieOS 7.x/8.x
+     style directly from Sections 1–7, runs Steps 4–9 in order (config `.h`
+     held until Step 7), and inserts at index 0.
+9. **`09_character_full_good`** — `MODE: CHARACTER` (Full Track) using
+   `tests/fixtures/character_sec8_good.txt` (valid Section 8 populated) into
+   `examples/mysaber_config.h`.
    - *Verifies:* standalone Section 8 prompt (`use as-is` vs. `make changes`)
      routes to Step 4 (not Step 7), late Step 7 config upload + font/display/
      track confirmation, Step 8 multi-blade & audit checks, Step 9 index-0
      insertion.
-9. **`09_wizard_full_custom`** — `MODE: WIZARD` (Full Track, Persona 1,
-   `POSITION: LAST` override + `Long force.wav monologue = Yes`).
-   - *Verifies:* offers Fett263 Style Library escape hatch first (user declines),
-     runs 6–8 question checklist + 3–5 bullet confirmation, uses valid fixed-
-     duration Force fallback (no `TrFade<>` inside `TrFadeX<>`), completes Steps
-     4–9, and inserts new preset at the **tail** of `presets[]` (`POSITION:
-     LAST`).
-10. **`10_wizard_lite_escape`** — `MODE: WIZARD` (Lite Track, Persona 2, user
+10. **`10_character_full_bad`** — `MODE: CHARACTER` (Full Track) using
+    `tests/fixtures/character_sec8_bad.txt` (4 seeded syntax errors in Section
+    8: `SwingAccumulator<400>`, `Int<SwingSpeed<400>>`, `ResponsiveClashL<...,
+    EFFECT_CLASH>`, `TrFadeX<TrFade<2000>>`, plus long `force.wav` monologue =
+    `Yes`).
+    - *Verifies:* standalone Section 8 prompt -> Step 4 catches syntax errors
+      and asks confirmation before repairing (prior to Step 5), repairs all 4
+      violations (fixed duration with no `WavLen<EFFECT_FORCE>`), then completes
+      Steps 5–9 cleanly at index 0.
+11. **`11_wizard_full_custom`** — `MODE: WIZARD` (Full Track, Persona 1,
+    `POSITION: LAST` override + `Long force.wav monologue = Yes`).
+    - *Verifies:* offers Fett263 Style Library escape hatch first (user
+      declines), runs 6–8 question checklist + 3–5 bullet confirmation, uses
+      valid fixed-duration Force fallback (no `TrFade<>` inside `TrFadeX<>` and
+      no `WavLen<EFFECT_FORCE>`), completes Steps 4–9, and inserts new preset
+      at the **tail** of `presets[]` (`POSITION: LAST`).
+12. **`12_wizard_lite_escape`** — `MODE: WIZARD` (Lite Track, Persona 2, user
     selects Fett263 Style Library escape hatch).
     - *Verifies:* offers Fett263 Style Library escape hatch first, user selects
       it, AI gives the concise 3-line handoff (generate style at
       `https://fett263.com/fett263-proffieOS7-style-library.html` → copy full
       block including copyright header → return to `MODE: ADD`) and stops
       cleanly without running Q&A or asking for a config.
-11. **`VALIDATION_REPORT.md`** — Summary pass/fail matrix across Runs 1–10 and
+13. **`VALIDATION_REPORT.md`** — Summary pass/fail matrix across Runs 1–12 and
     every static validation check below, with exact failure details if any check
     fails.
 
 ## Static & Contract Validation Checks
 
-Run automated/deterministic text checks over every generated artifact:
+Run the committed deterministic validator against the staging directory:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests/validate_padawan.ps1 -StageDir "<staging-path>"
+```
+
+(On macOS/Linux, run `pwsh -File tests/validate_padawan.ps1 -StageDir "<staging-path>"`.)
+
+It verifies:
 
 - **Header & Layout Hygiene:**
   - `#pragma once` is **never** emitted in `LAYOUT: FLAT` outputs.
   - `using <PRESET>_Blade1` (and `_Blade2` for `NUM_BLADES 2`, using
     `using <PRESET>_Blade2 = <PRESET>_Blade1;` when mirroring) aliases appear
     immediately above `presets[]` in `LAYOUT: FLAT`.
-  - New presets appear at index 0 (`POSITION: FIRST`) except Run 9 (`POSITION:
+  - New presets appear at index 0 (`POSITION: FIRST`) except Run 11 (`POSITION:
     LAST`, immediately before the closing brace of `presets[]`).
   - No echoed `PADAWAN_template.h` instruction blocks and no truncation
     placeholders (`// ... existing presets ...`).
@@ -175,7 +198,8 @@ Run automated/deterministic text checks over every generated artifact:
    `padawan` repo root (already gitignored via `*.zip`):
    `test_YYYY-MM-DD_HHMM.zip`
 3. Remove the temporary staging folder after verifying the zip contents.
-4. **Google Drive upload (opt-in only):** Only if the user explicitly asks to
-   upload to Drive, upload **only** `test_YYYY-MM-DD_HHMM.zip` to
-   `Star Wars / PADAWAN` (folder ID `1p1U5tvtK7mFxAcin_u7U-o4fLRa6tGVy`) using
-   `gdrive mutate upload`. Never create subfolders or separate Google Docs.
+4. **External archive upload (opt-in only):** Release validation bundles stay
+   outside GitHub (gitignored locally via `*.zip`). Only if the user
+   explicitly asks to upload the archive to private storage (e.g., Google
+   Drive), upload **only** `test_YYYY-MM-DD_HHMM.zip` to the user-specified
+   destination. Never create subfolders or separate documents.
