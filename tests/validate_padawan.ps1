@@ -328,7 +328,7 @@ foreach ($fc in $fullConfigRuns) {
     if ($hasB1 -and $hasB2) {
         Add-Check $r "Hygiene" "Blade1 & Blade2 aliases defined" "PASS" "Both _Blade1 and _Blade2 defined"
     } else {
-        Add-Check $r "Hygiene" "Blade1 & Blade2 aliases defined" "FAIL" "hasB1=$hasB1, hasB2=$hasB2 (expected _Blade1 and _Blade2; mirror via `using <PRESET>_Blade2 = <PRESET>_Blade1;`)"
+        Add-Check $r "Hygiene" "Blade1 & Blade2 aliases defined" "FAIL" "hasB1=$hasB1, hasB2=$hasB2 (expected _Blade1 and _Blade2; mirror via 'using <PRESET>_Blade2 = <PRESET>_Blade1;')"
     }
 
     # Preset ordering

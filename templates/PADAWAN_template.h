@@ -38,7 +38,8 @@
 [SYSTEM OPERATIONAL MATRIX]
 - BUDGET: FULL (Default) = full comments (Guardrail 6) + all 3 Section 5 preview helpers.
 - BUDGET: TIGHT = concise/block-level comments (preserve existing inline comments & copyright
-  headers in ADD) + all 3 Section 5 preview helpers.
+  headers in ADD) + all 3 Section 5 preview helpers; NO image generation (do not generate or
+  offer to generate images/concept art—text & code only to preserve free-tier quota/context).
 - SCOPE: FULL_CONFIG (Default) = complete .h file (existing presets/hardware untouched in ADD/CHARACTER/WIZARD).
 - SCOPE: STYLE_ONLY = `using <PRESET>_Blade1 = Layers<...>;` alias block, single presets[] entry,
   brief splice note, and all 3 Section 5 preview helpers (do NOT rewrite full config).

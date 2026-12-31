@@ -110,6 +110,7 @@ Check-True "Template: metadata header fields present" (
 )
 Check-True "Template: mirrored Blade2 alias convention documented" ($tpl -match 'using <PRESET>_Blade2 = <PRESET>_Blade1;')
 Check-True "Template: BRAINSTORM YES blocks config .h until Step 7" ($tpl -match 'Require ONLY PADAWAN_template\.h upload')
+Check-True "Template: BUDGET: TIGHT prohibits image generation" ($tpl -match 'NO image generation')
 
 # 2. Version & acronym parity across docs/templates/examples
 foreach ($pair in @(
@@ -138,6 +139,8 @@ Check-True "README: no capitalized 'Profezzorn' typo" ($rdme -cnotmatch 'Profezz
 $rdmeNoFences = [regex]::Replace($rdme, '```[\s\S]*?```', '')
 $gdocsEscapes = [regex]::Matches($rdmeNoFences, '\\[+|&~!)]')
 Check-True "README: no stray Google Docs backslash escapes" ($gdocsEscapes.Count -eq 0) "found=$($gdocsEscapes.Count)"
+$noImgCount = ([regex]::Matches($rdme, 'Do NOT generate or offer to generate images')).Count
+Check-True "README: Lite prompts prohibit image generation" ($noImgCount -ge 5) "found=$noImgCount"
 
 # 4. examples/mysaber_config.h
 Check-True "mysaber_config.h: no active #pragma once" ((Strip-Comments $cfg) -notmatch '#pragma\s+once')
@@ -176,7 +179,8 @@ Check-True "character_sec8_bad.txt: seeds TrFadeX<TrFade<2000>>" ($bad -match 'T
 $valScriptPath = Join-Path $repoRoot "tests/validate_padawan.ps1"
 $valErrors = $null
 [System.Management.Automation.Language.Parser]::ParseFile($valScriptPath, [ref]$null, [ref]$valErrors) | Out-Null
-Check-True "validate_padawan.ps1: 0 PowerShell AST parse errors" ($valErrors.Count -eq 0) "errors=$($valErrors.Count)"
+$errDetail = if ($valErrors.Count -gt 0) { "errors=$($valErrors.Count): $(($valErrors | ForEach-Object { "L$($_.Extent.StartLineNumber): $($_.Message)" }) -join '; ')" } else { "" }
+Check-True "validate_padawan.ps1: 0 PowerShell AST parse errors" ($valErrors.Count -eq 0) $errDetail
 
 $testSkillPath = Join-Path $repoRoot ".agents/skills/padawan-test-suite/SKILL.md"
 $testSkill = [System.IO.File]::ReadAllText($testSkillPath)
@@ -208,6 +212,8 @@ if (Test-Path -LiteralPath $wfPath) {
         $wfText -match '\./tests/ci_consistency_check\.ps1'
     )
     Check-True "Workflow: no tab indentation in YAML" ($wfText -notmatch "`t")
+    $coMatch = [regex]::Match($wfText, 'uses:\s*actions/checkout@v(\d+)')
+    Check-True "Workflow: actions/checkout is v6 or newer" ($coMatch.Success -and [int]$coMatch.Groups[1].Value -ge 6) "found=$($coMatch.Value)"
 }
 
 # 9. Repository hygiene (no personal Drive IDs / workingversion / tracked test_results, zips, or workspace files)

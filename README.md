@@ -38,16 +38,18 @@ Because **`LAYOUT: FLAT`** is the default, every example below keeps your entire
 Depending on your budget and which AI platform you prefer, you can choose between two main approaches:
 
 * **Full Track (Paid Tiers / Large-Context Workflows):** Best suited for handling full config files, multi-file setups, and complete end-to-end rewrites without worrying about truncation or strict context ceilings.  
-* **Lite Track (Free Tiers / Tight Context & Upload Caps):** Focused on lightweight prompting, style-only generation, and zero-upload handoffs to avoid mid-session rate limits, file upload restrictions, or memory cutoffs.
+* **Lite Track (Free Tiers / Tight Context & Upload Caps):** Focused on lightweight prompting, style-only generation, no image generation, and zero-upload handoffs to avoid mid-session rate limits, file upload restrictions, or memory cutoffs.
 
-Here are our recommended platforms and how they perform with PADAWAN:
+### Tested
+* [**Gemini (Paid)**](https://gemini.google.com/) — Validated for Full Track (`BUDGET: FULL` + `SCOPE: FULL_CONFIG`) and Lite Track workflows.
 
-* [**Google AI Studio**](https://aistudio.google.com/)**:** Best free-tier starting point for large context windows and multi-file configs; check current rate limits and regional availability.  
-* [**Gemini**](https://gemini.google.com/)**:** Strong option for paid Pro/high-context workflows and Drive/Doc integration.  
-* [**Claude**](https://claude.ai/)**:** Reliable C++ structure, strong contract auditing, and noticeably more usable on free/session tiers than ChatGPT; note that full-file rewrites can still hit session/length ceilings.  
-* [**ChatGPT**](https://chatgpt.com/)**:** Great for character generation. Best reserved for `BUDGET: TIGHT` + `SCOPE: STYLE_ONLY` and the zero-upload `BRAINSTORM (Lite)` handoff; Free-tier upload and context ceilings make untrimmed full-config `CHARACTER` passes prone to restarts.
+### Partially Tested
+* [**Claude (Free)**](https://claude.ai/) — Works well in preliminary tests.
+* [**ChatGPT (Free)**](https://chatgpt.com/) — Tested with `MODE: BRAINSTORM`, and has issues with running out of context requiring multiple chats.
 
-**Other GenAI Options:** Other platforms—such as Microsoft Copilot, DeepSeek, and OpenRouter—will likely work as well, though they have not yet been validated across full PADAWAN runs.  
+### Untested
+* Everything else (such as [Google AI Studio](https://aistudio.google.com/), Gemini Free, Claude Paid, ChatGPT Paid, Microsoft Copilot, DeepSeek, and OpenRouter) — will likely work as well, though not yet validated across PADAWAN runs.
+
 **Rule of thumb:** Use `BUDGET: FULL` + `SCOPE: FULL_CONFIG` on paid/large-context runs, and `BUDGET: TIGHT` + `SCOPE: STYLE_ONLY` (plus local/script splicing) whenever a chat hits length or upload pressure.
 
 ---
@@ -122,7 +124,7 @@ BUDGET: TIGHT
 SCOPE: FULL_CONFIG
 LAYOUT: FLAT
 
-Preserve all hardware settings, button wiring, blade counts, and copyright headers exactly as they are; flag any structural issues and use compact block-level comments to stay within tight context limits.
+Preserve all hardware settings, button wiring, blade counts, and copyright headers exactly as they are; flag any structural issues and use compact block-level comments to stay within tight context limits. Do NOT generate or offer to generate images (text/code only).
 ```
 
 ---
@@ -154,7 +156,7 @@ SCOPE: STYLE_ONLY
 LAYOUT: FLAT
 POSITION: FIRST
 
-If PADAWAN_template.h or my blade style (.txt/.h file or pasted Layers<...>/StylePtr<...> code) is not already attached, prompt me for it first—do NOT ask for my config .h file until Step 7. Follow Steps 3–9 of PADAWAN_template.h strictly (preserving copyright headers and active inline comments, running Steps 4–8 without skipping gates, and emitting only the splice-ready alias block, presets[] entry, and splice note at Step 9).
+If PADAWAN_template.h or my blade style (.txt/.h file or pasted Layers<...>/StylePtr<...> code) is not already attached, prompt me for it first—do NOT ask for my config .h file until Step 7. Follow Steps 3–9 of PADAWAN_template.h strictly (preserving copyright headers and active inline comments, running Steps 4–8 without skipping gates, and emitting only the splice-ready alias block, presets[] entry, and splice note at Step 9). Do NOT generate or offer to generate images (text/code only).
 ```
 
 ---
@@ -188,7 +190,7 @@ SCOPE: STYLE_ONLY
 LAYOUT: FLAT
 POSITION: FIRST
 
-We will do a zero-upload character interview with NO Proffie/C++ jargon and NO config files during ideation. Ask 1–2 questions at a time covering background, personality, fighting style, blade vibe, ignition/retraction pacing, Force effect / special moments (including whether force.wav is a long dialogue/monologue), and sound aesthetic (offer 2–3 contrasting vibe directions if I want inspiration). Do NOT wrap up, summarize, generate the sheet, or draft a style until I explicitly confirm I am ready.
+We will do a zero-upload character interview with NO Proffie/C++ jargon and NO config files during ideation. Do NOT generate or offer to generate images or concept art (text only—preserve free-tier quota and context). Ask 1–2 questions at a time covering background, personality, fighting style, blade vibe, ignition/retraction pacing, Force effect / special moments (including whether force.wav is a long dialogue/monologue), and sound aesthetic (offer 2–3 contrasting vibe directions if I want inspiration). Do NOT wrap up, summarize, generate the sheet, or draft a style until I explicitly confirm I am ready.
 
 Review Gate: When I confirm I am ready, output ONLY Sections 1–7 (1. Basic Identity, 2. Personality & Mood, 3. Blade Look & Color, 4. Ignition & Retraction, 5. Combat & Fighting Style, 6. Force Effect & Special Moments, 7. Sound Font & Lore Notes; reserve 8. Exact Style Definition for style finalization) and ask: "Do you want to finalize the style now?"
 - If YES: Prompt me to upload ONLY PADAWAN_template.h (do NOT ask for or invite my config .h file until Step 7) BEFORE generating, validating, or previewing any blade style (no Layers<...> code until attached). Once uploaded, draft Section 8 per Section 4, output <character>.txt (Sections 1–8), and jump directly into Shared Pipeline Steps 4–9 keeping BUDGET: TIGHT + SCOPE: STYLE_ONLY (skipping the standalone MODE: CHARACTER "use as-is?" prompt) for a splice-ready snippet at Step 9.
@@ -224,7 +226,7 @@ SCOPE: STYLE_ONLY
 LAYOUT: FLAT
 POSITION: FIRST
 
-Do NOT ask for my config .h file upfront. Check Section 8 per MODE 4 of PADAWAN_template.h (ask use-as-is vs. make changes if populated, or design the style per Section 4 if blank), then follow Shared Pipeline Steps 4–9 strictly without skipping any gate—emitting only the splice-ready alias block, presets[] entry, and splice note at Step 9.
+Do NOT ask for my config .h file upfront. Check Section 8 per MODE 4 of PADAWAN_template.h (ask use-as-is vs. make changes if populated, or design the style per Section 4 if blank), then follow Shared Pipeline Steps 4–9 strictly without skipping any gate—emitting only the splice-ready alias block, presets[] entry, and splice note at Step 9. Do NOT generate or offer to generate images (text/code only).
 
 [Paste character sheet here if not attached]
 ```
@@ -258,7 +260,7 @@ SCOPE: STYLE_ONLY
 LAYOUT: FLAT
 POSITION: FIRST
 
-Do NOT ask for my config .h file upfront. Offer the optional Fett263 Style Library escape hatch first; if I want a custom style, run the 6–8 question design checklist and 3–5 bullet confirmation, generate the style per Section 4 of PADAWAN_template.h, and follow Shared Pipeline Steps 4–9 strictly without skipping any gate—emitting only the splice-ready alias block, presets[] entry, and splice note at Step 9.
+Do NOT ask for my config .h file upfront. Offer the optional Fett263 Style Library escape hatch first; if I want a custom style, run the 6–8 question design checklist and 3–5 bullet confirmation, generate the style per Section 4 of PADAWAN_template.h, and follow Shared Pipeline Steps 4–9 strictly without skipping any gate—emitting only the splice-ready alias block, presets[] entry, and splice note at Step 9. Do NOT generate or offer to generate images (text/code only).
 ```
 
 ---
