@@ -140,7 +140,7 @@ $gdocsEscapes = [regex]::Matches($rdmeNoFences, '\\[+|&~!)]')
 Check-True "README: no stray Google Docs backslash escapes" ($gdocsEscapes.Count -eq 0) "found=$($gdocsEscapes.Count)"
 
 # 4. examples/mysaber_config.h
-Check-True "mysaber_config.h: no #pragma once" ($cfg -notmatch '#pragma\s+once')
+Check-True "mysaber_config.h: no active #pragma once" ((Strip-Comments $cfg) -notmatch '#pragma\s+once')
 Check-True "mysaber_config.h: balanced delimiters" (Test-BalancedDelims $cfg)
 $ifdefCount = ([regex]::Matches($cfg, '(?m)^#ifdef\b')).Count
 $endifCount = ([regex]::Matches($cfg, '(?m)^#endif\b')).Count
@@ -172,7 +172,45 @@ Check-True "character_sec8_bad.txt: seeds Int<SwingSpeed<400>>" ($bad -match 'In
 Check-True "character_sec8_bad.txt: seeds ResponsiveClashL EFFECT_CLASH" (-not (Test-ResponsiveClashClean $bad))
 Check-True "character_sec8_bad.txt: seeds TrFadeX<TrFade<2000>>" ($bad -match 'TrFadeX<TrFade<2000>>')
 
-# 8. Repository hygiene (no personal Drive IDs / workingversion / tracked zips or workspace files)
+# 8. Validator & test suite skill checks
+$valScriptPath = Join-Path $repoRoot "tests/validate_padawan.ps1"
+$valErrors = $null
+[System.Management.Automation.Language.Parser]::ParseFile($valScriptPath, [ref]$null, [ref]$valErrors) | Out-Null
+Check-True "validate_padawan.ps1: 0 PowerShell AST parse errors" ($valErrors.Count -eq 0) "errors=$($valErrors.Count)"
+
+$testSkillPath = Join-Path $repoRoot ".agents/skills/padawan-test-suite/SKILL.md"
+$testSkill = [System.IO.File]::ReadAllText($testSkillPath)
+Check-True "padawan-test-suite/SKILL.md: includes adversarial Runs 13-14" (
+    $testSkill.Contains('13_brainstorm_adversarial') -and
+    $testSkill.Contains('14_wizard_adversarial')
+)
+Check-True "padawan-test-suite/SKILL.md: defines all 4 test modes (SANITY/GOOD/BAD/FULL)" (
+    $testSkill.Contains('`SANITY`') -and
+    $testSkill.Contains('`GOOD`') -and
+    $testSkill.Contains('`BAD`') -and
+    $testSkill.Contains('`FULL`')
+)
+Check-True "padawan-test-suite/SKILL.md: no dotted P.A.D.A.W.A.N. or 89sabers-config.h drift" (
+    $testSkill -notmatch 'P\.A\.D\.A\.W\.A\.N\.' -and
+    $testSkill -notmatch '89sabers-config\.h'
+)
+
+# 8b. GitHub Actions YAML workflow sanity
+$wfPath = Join-Path $repoRoot ".github/workflows/lint.yml"
+Check-True "Workflow: .github/workflows/lint.yml exists" (Test-Path -LiteralPath $wfPath)
+if (Test-Path -LiteralPath $wfPath) {
+    $wfText = [System.IO.File]::ReadAllText($wfPath)
+    Check-True "Workflow: required keys and pwsh runner present" (
+        $wfText -match '(?m)^name:' -and
+        $wfText -match '(?m)^on:' -and
+        $wfText -match '(?m)^jobs:' -and
+        $wfText -match 'shell:\s*pwsh' -and
+        $wfText -match '\./tests/ci_consistency_check\.ps1'
+    )
+    Check-True "Workflow: no tab indentation in YAML" ($wfText -notmatch "`t")
+}
+
+# 9. Repository hygiene (no personal Drive IDs / workingversion / tracked zips or workspace files)
 $tracked = @()
 try {
     $tracked = @(git -C $repoRoot ls-files 2>$null)

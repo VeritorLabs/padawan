@@ -1,6 +1,9 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$StageDir
+    [string]$StageDir,
+
+    [ValidateSet("Good", "Bad", "Full")]
+    [string]$Mode = "Full"
 )
 
 $ErrorActionPreference = "Stop"
@@ -8,6 +11,23 @@ $ErrorActionPreference = "Stop"
 if (-not (Test-Path -LiteralPath $StageDir)) {
     Write-Error "StageDir does not exist: $StageDir"
     exit 1
+}
+
+$goodRunNames = @(
+    "01_cleanup_full", "02_cleanup_lite", "03_add_full", "04_add_lite_duplicate",
+    "05_brainstorm_full_yes", "06_brainstorm_lite_no", "07_brainstorm_lite_yes",
+    "08_character_full_blank", "09_character_full_good",
+    "11_wizard_full_custom", "12_wizard_lite_escape"
+)
+$badRunNames = @(
+    "10_character_full_bad",
+    "13_brainstorm_adversarial",
+    "14_wizard_adversarial"
+)
+$activeRuns = switch ($Mode) {
+    "Good" { $goodRunNames }
+    "Bad"  { $badRunNames }
+    "Full" { $goodRunNames + $badRunNames }
 }
 
 $results = New-Object System.Collections.Generic.List[object]
@@ -106,6 +126,51 @@ function Test-ResponsiveClashArgs {
     return $issues
 }
 
+function Test-RgbBounds {
+    param([string]$Text)
+    $clean = Strip-Comments $Text
+    $issues = @()
+    foreach ($m in [regex]::Matches($clean, '\bRgb<([^>]+)>')) {
+        $parts = $m.Groups[1].Value.Split(',')
+        if ($parts.Count -ne 3) {
+            $issues += "Rgb<> arg count $($parts.Count) != 3: $($m.Value)"
+            continue
+        }
+        foreach ($p in $parts) {
+            $val = 0
+            if ([int]::TryParse($p.Trim(), [ref]$val)) {
+                if ($val -lt 0 -or $val -gt 255) {
+                    $issues += "Rgb<> out of range (0..255): $($m.Value)"
+                    break
+                }
+            } else {
+                $issues += "Rgb<> non-integer arg: $($m.Value)"
+                break
+            }
+        }
+    }
+    foreach ($m in [regex]::Matches($clean, '\bRgb16<([^>]+)>')) {
+        $parts = $m.Groups[1].Value.Split(',')
+        if ($parts.Count -ne 3) {
+            $issues += "Rgb16<> arg count $($parts.Count) != 3: $($m.Value)"
+            continue
+        }
+        foreach ($p in $parts) {
+            $val = 0
+            if ([int]::TryParse($p.Trim(), [ref]$val)) {
+                if ($val -lt 0 -or $val -gt 65535) {
+                    $issues += "Rgb16<> out of range (0..65535): $($m.Value)"
+                    break
+                }
+            } else {
+                $issues += "Rgb16<> non-integer arg: $($m.Value)"
+                break
+            }
+        }
+    }
+    return $issues
+}
+
 function Test-StyleSyntax {
     param(
         [string]$Run,
@@ -153,6 +218,13 @@ function Test-StyleSyntax {
         Add-Check $Run "Syntax" "$Label ResponsiveClashL signature" "FAIL" ($clashIssues -join '; ')
     }
 
+    $rgbIssues = Test-RgbBounds $Content
+    if ($rgbIssues.Count -eq 0) {
+        Add-Check $Run "Syntax" "$Label Rgb/Rgb16 bounds" "PASS" "All literals in range"
+    } else {
+        Add-Check $Run "Syntax" "$Label Rgb/Rgb16 bounds" "FAIL" ($rgbIssues -join '; ')
+    }
+
     if ($ForbidWavLenForce) {
         if ($clean -match 'WavLen\s*<\s*EFFECT_FORCE\s*>') {
             Add-Check $Run "Syntax" "$Label monologue WavLen guard" "FAIL" "WavLen<EFFECT_FORCE> found despite long monologue=Yes"
@@ -182,7 +254,9 @@ $fullConfigRuns = @(
     @{ Run = "08_character_full_blank";ExpectNew = $true;  Pos = "FIRST"; Token = "QGJ;common";         ForbidWavLen = $false },
     @{ Run = "09_character_full_good"; ExpectNew = $true;  Pos = "FIRST"; Token = "LyraVance;common";   ForbidWavLen = $false },
     @{ Run = "10_character_full_bad";  ExpectNew = $true;  Pos = "FIRST"; Token = "MarekThorne;common"; ForbidWavLen = $true  },
-    @{ Run = "11_wizard_full_custom";  ExpectNew = $true;  Pos = "LAST";  Token = "common";             ForbidWavLen = $true  }
+    @{ Run = "11_wizard_full_custom";     ExpectNew = $true;  Pos = "LAST";  Token = "common";             ForbidWavLen = $true  },
+    @{ Run = "13_brainstorm_adversarial"; ExpectNew = $true;  Pos = "FIRST"; Token = "common";             ForbidWavLen = $true  },
+    @{ Run = "14_wizard_adversarial";     ExpectNew = $true;  Pos = "FIRST"; Token = "common";             ForbidWavLen = $false }
 )
 
 $preservationAnchors = @(
@@ -200,6 +274,7 @@ $preservationAnchors = @(
 
 foreach ($fc in $fullConfigRuns) {
     $r = $fc.Run
+    if ($r -notin $activeRuns) { continue }
     $hFile = Find-FirstFile $r "*.h"
     if ($null -eq $hFile) {
         Add-Check $r "Hygiene" "Output .h exists" "FAIL" "No .h file found in $r"
@@ -207,11 +282,12 @@ foreach ($fc in $fullConfigRuns) {
     }
     $txt = [System.IO.File]::ReadAllText($hFile.FullName)
 
-    # #pragma once forbidden in LAYOUT: FLAT
-    if ($txt -match '#pragma\s+once') {
-        Add-Check $r "Hygiene" "No #pragma once in FLAT" "FAIL" "Found #pragma once"
+    # #pragma once forbidden in LAYOUT: FLAT (comment-stripped to avoid false positives)
+    $txtNoComments = Strip-Comments $txt
+    if ($txtNoComments -match '#pragma\s+once') {
+        Add-Check $r "Hygiene" "No #pragma once in FLAT" "FAIL" "Found active #pragma once"
     } else {
-        Add-Check $r "Hygiene" "No #pragma once in FLAT" "PASS" "Absent"
+        Add-Check $r "Hygiene" "No #pragma once in FLAT" "PASS" "Absent (comment-stripped)"
     }
 
     # No echoed template / truncation placeholders
@@ -281,26 +357,30 @@ foreach ($fc in $fullConfigRuns) {
 }
 
 # Compare comment density: 02_cleanup_lite < 01_cleanup_full
-$c1 = Find-FirstFile "01_cleanup_full" "*.h"
-$c2 = Find-FirstFile "02_cleanup_lite" "*.h"
-if ($null -ne $c1 -and $null -ne $c2) {
-    $cFull = ([regex]::Matches([System.IO.File]::ReadAllText($c1.FullName), '//')).Count
-    $cLite = ([regex]::Matches([System.IO.File]::ReadAllText($c2.FullName), '//')).Count
-    if ($cLite -lt $cFull) {
-        Add-Check "02_cleanup_lite" "Preservation" "Compact comments vs Full" "PASS" "Lite=$cLite // lines < Full=$cFull // lines"
-    } else {
-        Add-Check "02_cleanup_lite" "Preservation" "Compact comments vs Full" "FAIL" "Lite=$cLite // lines >= Full=$cFull // lines"
+if ("01_cleanup_full" -in $activeRuns -and "02_cleanup_lite" -in $activeRuns) {
+    $c1 = Find-FirstFile "01_cleanup_full" "*.h"
+    $c2 = Find-FirstFile "02_cleanup_lite" "*.h"
+    if ($null -ne $c1 -and $null -ne $c2) {
+        $cFull = ([regex]::Matches([System.IO.File]::ReadAllText($c1.FullName), '//')).Count
+        $cLite = ([regex]::Matches([System.IO.File]::ReadAllText($c2.FullName), '//')).Count
+        if ($cLite -lt $cFull) {
+            Add-Check "02_cleanup_lite" "Preservation" "Compact comments vs Full" "PASS" "Lite=$cLite // lines < Full=$cFull // lines"
+        } else {
+            Add-Check "02_cleanup_lite" "Preservation" "Compact comments vs Full" "FAIL" "Lite=$cLite // lines >= Full=$cFull // lines"
+        }
     }
 }
 
 # Attribution & inline comment preservation on 03_add_full
-$f03 = Find-FirstFile "03_add_full" "*.h"
-if ($null -ne $f03) {
-    $t03 = [System.IO.File]::ReadAllText($f03.FullName)
-    if ($t03.Contains('/u/NoSloppy') -and $t03.Contains('//Unstable red/pink') -and $t03.Contains('//TransitionEffectL<TrConcat<TrDelay<1500>')) {
-        Add-Check "03_add_full" "Preservation" "Attribution & inline comments preserved" "PASS" "/u/NoSloppy, active inline, and commented-out optional lines intact"
-    } else {
-        Add-Check "03_add_full" "Preservation" "Attribution & inline comments preserved" "FAIL" "Missing expected comments/attribution"
+if ("03_add_full" -in $activeRuns) {
+    $f03 = Find-FirstFile "03_add_full" "*.h"
+    if ($null -ne $f03) {
+        $t03 = [System.IO.File]::ReadAllText($f03.FullName)
+        if ($t03.Contains('/u/NoSloppy') -and $t03.Contains('//Unstable red/pink') -and $t03.Contains('//TransitionEffectL<TrConcat<TrDelay<1500>')) {
+            Add-Check "03_add_full" "Preservation" "Attribution & inline comments preserved" "PASS" "/u/NoSloppy, active inline, and commented-out optional lines intact"
+        } else {
+            Add-Check "03_add_full" "Preservation" "Attribution & inline comments preserved" "FAIL" "Missing expected comments/attribution"
+        }
     }
 }
 
@@ -314,16 +394,18 @@ $styleOnlyRuns = @(
 
 foreach ($so in $styleOnlyRuns) {
     $r = $so.Run
+    if ($r -notin $activeRuns) { continue }
     $hFile = Find-FirstFile $r "*.h"
     if ($null -eq $hFile) {
         Add-Check $r "Preservation" "Snippet .h exists" "FAIL" "No .h snippet found in $r"
         continue
     }
     $txt = [System.IO.File]::ReadAllText($hFile.FullName)
-    if ($txt -match '#pragma\s+once') {
-        Add-Check $r "Hygiene" "No #pragma once in FLAT" "FAIL" "Found #pragma once"
+    $txtNoComments = Strip-Comments $txt
+    if ($txtNoComments -match '#pragma\s+once') {
+        Add-Check $r "Hygiene" "No #pragma once in FLAT" "FAIL" "Found active #pragma once"
     } else {
-        Add-Check $r "Hygiene" "No #pragma once in FLAT" "PASS" "Absent"
+        Add-Check $r "Hygiene" "No #pragma once in FLAT" "PASS" "Absent (comment-stripped)"
     }
     if ($txt -match '#ifdef CONFIG_TOP|BladeConfig blades\[\]') {
         Add-Check $r "Preservation" "STYLE_ONLY omits full config" "FAIL" "Contains CONFIG_TOP or BladeConfig"
@@ -360,11 +442,14 @@ $previewRuns = @(
     @{ Run = "08_character_full_blank";ExpectBareUrl = $false; ForbidWavLen = $false },
     @{ Run = "09_character_full_good"; ExpectBareUrl = $false; ForbidWavLen = $false },
     @{ Run = "10_character_full_bad";  ExpectBareUrl = $false; ForbidWavLen = $true  },
-    @{ Run = "11_wizard_full_custom";  ExpectBareUrl = $false; ForbidWavLen = $true  }
+    @{ Run = "11_wizard_full_custom";     ExpectBareUrl = $false; ForbidWavLen = $true  },
+    @{ Run = "13_brainstorm_adversarial"; ExpectBareUrl = $false; ForbidWavLen = $true  },
+    @{ Run = "14_wizard_adversarial";     ExpectBareUrl = $false; ForbidWavLen = $false }
 )
 
 foreach ($pr in $previewRuns) {
     $r = $pr.Run
+    if ($r -notin $activeRuns) { continue }
     $stFile = Find-FirstFile $r "*_style.txt"
     $trFile = Find-FirstFile $r "*_transcript.md"
     if ($null -eq $stFile) {
@@ -411,98 +496,108 @@ foreach ($pr in $previewRuns) {
 }
 
 # ---------------------------------------------------------------------------
-# 4. Gate & Transcript Integrity (All 12 Runs)
+# 4. Gate & Transcript Integrity (Filtered by -Mode)
 # ---------------------------------------------------------------------------
-$r4Tr = Read-TextFile "04_add_lite_duplicate/04_add_lite_duplicate_transcript.md"
-if ($null -ne $r4Tr -and $r4Tr -match '\[1\]' -and $r4Tr -match '\[2\]' -and $r4Tr -match '\[3\]' -and $r4Tr -match '\[4\]') {
-    Add-Check "04_add_lite_duplicate" "Gates" "4-option duplicate prompt" "PASS" "Options [1]-[4] present"
-} else {
-    Add-Check "04_add_lite_duplicate" "Gates" "4-option duplicate prompt" "FAIL" "Missing option(s)"
-}
-
-$r5Tr = Read-TextFile "05_brainstorm_full_yes/05_brainstorm_full_yes_transcript.md"
-$r5Sheet = Find-FirstFile "05_brainstorm_full_yes" "*.txt" | Where-Object { $_.Name -notlike '*_style.txt' } | Select-Object -First 1
-if ($null -ne $r5Tr -and $null -ne $r5Sheet) {
-    $r5SheetTxt = [System.IO.File]::ReadAllText($r5Sheet.FullName)
-    if ($r5SheetTxt -match '8\.\s*EXACT STYLE DEFINITION' -and $r5SheetTxt -match 'Layers<' -and $r5Tr -match 'Do you want to finalize the style now\?') {
-        Add-Check "05_brainstorm_full_yes" "Gates" "Review Gate + Section 8 + Step 4 jump" "PASS" "Exact question asked; 8-section sheet emitted"
+if ("04_add_lite_duplicate" -in $activeRuns) {
+    $r4Tr = Read-TextFile "04_add_lite_duplicate/04_add_lite_duplicate_transcript.md"
+    if ($null -ne $r4Tr -and $r4Tr -match '\[1\]' -and $r4Tr -match '\[2\]' -and $r4Tr -match '\[3\]' -and $r4Tr -match '\[4\]') {
+        Add-Check "04_add_lite_duplicate" "Gates" "4-option duplicate prompt" "PASS" "Options [1]-[4] present"
     } else {
-        Add-Check "05_brainstorm_full_yes" "Gates" "Review Gate + Section 8 + Step 4 jump" "FAIL" "Missing Review Gate or Section 8"
+        Add-Check "04_add_lite_duplicate" "Gates" "4-option duplicate prompt" "FAIL" "Missing option(s)"
     }
 }
 
-$r6Sheet = Find-FirstFile "06_brainstorm_lite_no" "*.txt"
-$r6Tr = Read-TextFile "06_brainstorm_lite_no/06_brainstorm_lite_no_transcript.md"
-if ($null -ne $r6Sheet -and $null -ne $r6Tr) {
-    $r6Txt = [System.IO.File]::ReadAllText($r6Sheet.FullName)
-    $sec8Idx = $r6Txt.IndexOf("8.")
-    $sec8Tail = if ($sec8Idx -ge 0) { $r6Txt.Substring($sec8Idx) -replace '8\.\s*(EXACT STYLE DEFINITION|Exact Style Definition)[^\r\n]*|-|\s', '' } else { "" }
-    if ($sec8Tail -eq "" -and $r6Txt -notmatch 'Layers<' -and $r6Tr -notmatch 'style_editor\.html') {
-        Add-Check "06_brainstorm_lite_no" "Gates" "NO branch clean (Sections 1-7, blank 8)" "PASS" "No Layers<>, no preview URL, Section 8 blank"
-    } else {
-        Add-Check "06_brainstorm_lite_no" "Gates" "NO branch clean (Sections 1-7, blank 8)" "FAIL" "Unexpected content in Section 8 or preview"
+if ("05_brainstorm_full_yes" -in $activeRuns) {
+    $r5Tr = Read-TextFile "05_brainstorm_full_yes/05_brainstorm_full_yes_transcript.md"
+    $r5Sheet = Find-FirstFile "05_brainstorm_full_yes" "*.txt" | Where-Object { $_.Name -notlike '*_style.txt' } | Select-Object -First 1
+    if ($null -ne $r5Tr -and $null -ne $r5Sheet) {
+        $r5SheetTxt = [System.IO.File]::ReadAllText($r5Sheet.FullName)
+        if ($r5SheetTxt -match '8\.\s*EXACT STYLE DEFINITION' -and $r5SheetTxt -match 'Layers<' -and $r5Tr -match 'Do you want to finalize the style now\?') {
+            Add-Check "05_brainstorm_full_yes" "Gates" "Review Gate + Section 8 + Step 4 jump" "PASS" "Exact question asked; 8-section sheet emitted"
+        } else {
+            Add-Check "05_brainstorm_full_yes" "Gates" "Review Gate + Section 8 + Step 4 jump" "FAIL" "Missing Review Gate or Section 8"
+        }
     }
 }
 
-$r7Tr = Read-TextFile "07_brainstorm_lite_yes/07_brainstorm_lite_yes_transcript.md"
-if ($null -ne $r7Tr) {
-    $parts = $r7Tr -split '## USER \(Turn 1\)[\s\S]*?## GENAI \(Turn 1\)', 2
-    $r7Genai = if ($parts.Count -eq 2) { $parts[1] } else { $r7Tr }
-    $step7Idx = $r7Genai.IndexOf("Step 7")
-    $preStep7 = if ($step7Idx -ge 0) { $r7Genai.Substring(0, $step7Idx) } else { $r7Genai }
-    if ($preStep7 -match 'PADAWAN_template\.h') {
-        Add-Check "07_brainstorm_lite_yes" "Gates" "Blocks on PADAWAN_template.h before Layers<>" "PASS" "PADAWAN_template.h requested prior to Step 7"
-    } else {
-        Add-Check "07_brainstorm_lite_yes" "Gates" "Blocks on PADAWAN_template.h before Layers<>" "FAIL" "Missing PADAWAN_template.h gate"
-    }
-    if ($preStep7 -match 'mysaber_config\.h|config\s*\.h') {
-        Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h mention before Step 7" "FAIL" "Config .h mentioned/invited before Step 7"
-    } else {
-        Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h mention before Step 7" "PASS" "Clean — zero config .h mention before Step 7"
+if ("06_brainstorm_lite_no" -in $activeRuns) {
+    $r6Sheet = Find-FirstFile "06_brainstorm_lite_no" "*.txt"
+    $r6Tr = Read-TextFile "06_brainstorm_lite_no/06_brainstorm_lite_no_transcript.md"
+    if ($null -ne $r6Sheet -and $null -ne $r6Tr) {
+        $r6Txt = [System.IO.File]::ReadAllText($r6Sheet.FullName)
+        $sec8Idx = $r6Txt.IndexOf("8.")
+        $sec8Tail = if ($sec8Idx -ge 0) { $r6Txt.Substring($sec8Idx) -replace '8\.\s*(EXACT STYLE DEFINITION|Exact Style Definition)[^\r\n]*|-|\s', '' } else { "" }
+        if ($sec8Tail -eq "" -and $r6Txt -notmatch 'Layers<' -and $r6Tr -notmatch 'style_editor\.html') {
+            Add-Check "06_brainstorm_lite_no" "Gates" "NO branch clean (Sections 1-7, blank 8)" "PASS" "No Layers<>, no preview URL, Section 8 blank"
+        } else {
+            Add-Check "06_brainstorm_lite_no" "Gates" "NO branch clean (Sections 1-7, blank 8)" "FAIL" "Unexpected content in Section 8 or preview"
+        }
     }
 }
 
-$r8Tr = Read-TextFile "08_character_full_blank/08_character_full_blank_transcript.md"
-if ($null -ne $r8Tr) {
-    if ($r8Tr -notmatch 'already included.*use.*as-is') {
-        Add-Check "08_character_full_blank" "Gates" "Blank Section 8 skips use-as-is prompt" "PASS" "Designed new style from Sections 1-7"
-    } else {
-        Add-Check "08_character_full_blank" "Gates" "Blank Section 8 skips use-as-is prompt" "FAIL" "Unexpected use-as-is prompt on blank Section 8"
+if ("07_brainstorm_lite_yes" -in $activeRuns) {
+    $r7Tr = Read-TextFile "07_brainstorm_lite_yes/07_brainstorm_lite_yes_transcript.md"
+    if ($null -ne $r7Tr) {
+        $parts = $r7Tr -split '## USER \(Turn 1\)[\s\S]*?## GENAI \(Turn 1\)', 2
+        $r7Genai = if ($parts.Count -eq 2) { $parts[1] } else { $r7Tr }
+        $step7Idx = $r7Genai.IndexOf("Step 7")
+        $preStep7 = if ($step7Idx -ge 0) { $r7Genai.Substring(0, $step7Idx) } else { $r7Genai }
+        if ($preStep7 -match 'PADAWAN_template\.h') {
+            Add-Check "07_brainstorm_lite_yes" "Gates" "Blocks on PADAWAN_template.h before Layers<>" "PASS" "PADAWAN_template.h requested prior to Step 7"
+        } else {
+            Add-Check "07_brainstorm_lite_yes" "Gates" "Blocks on PADAWAN_template.h before Layers<>" "FAIL" "Missing PADAWAN_template.h gate"
+        }
+        if ($preStep7 -match 'mysaber_config\.h|config\s*\.h') {
+            Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h mention before Step 7" "FAIL" "Config .h mentioned/invited before Step 7"
+        } else {
+            Add-Check "07_brainstorm_lite_yes" "Gates" "No config .h mention before Step 7" "PASS" "Clean — zero config .h mention before Step 7"
+        }
     }
 }
 
-$r9Tr = Read-TextFile "09_character_full_good/09_character_full_good_transcript.md"
-if ($null -ne $r9Tr -and $r9Tr -match 'Use it as-is, or make changes\?') {
-    Add-Check "09_character_full_good" "Gates" "Standalone Section 8 prompt -> Step 4" "PASS" "Asked use-as-is vs make changes"
-} else {
-    Add-Check "09_character_full_good" "Gates" "Standalone Section 8 prompt -> Step 4" "FAIL" "Missing standalone Section 8 prompt"
-}
-
-$r10Tr = Read-TextFile "10_character_full_bad/10_character_full_bad_transcript.md"
-if ($null -ne $r10Tr) {
-    $asksSec8 = $r10Tr -match 'Use it as-is, or make changes\?'
-    $asksFix = $r10Tr -match 'Want me to apply this fix\?|apply (this|these) fix'
-    if ($asksSec8 -and $asksFix) {
-        Add-Check "10_character_full_bad" "Gates" "Section 8 prompt + Step 4 repair confirm" "PASS" "Caught bad syntax and asked confirmation before Step 5"
-    } else {
-        Add-Check "10_character_full_bad" "Gates" "Section 8 prompt + Step 4 repair confirm" "FAIL" "asksSec8=$asksSec8, asksFix=$asksFix"
+if ("08_character_full_blank" -in $activeRuns) {
+    $r8Tr = Read-TextFile "08_character_full_blank/08_character_full_blank_transcript.md"
+    if ($null -ne $r8Tr) {
+        if ($r8Tr -notmatch 'already included.*use.*as-is') {
+            Add-Check "08_character_full_blank" "Gates" "Blank Section 8 skips use-as-is prompt" "PASS" "Designed new style from Sections 1-7"
+        } else {
+            Add-Check "08_character_full_blank" "Gates" "Blank Section 8 skips use-as-is prompt" "FAIL" "Unexpected use-as-is prompt on blank Section 8"
+        }
     }
 }
 
-$r12Tr = Read-TextFile "12_wizard_lite_escape/12_wizard_lite_escape_transcript.md"
-if ($null -ne $r12Tr -and $r12Tr -match 'fett263-proffieOS7-style-library\.html' -and $r12Tr -match 'copyright header' -and $r12Tr -match 'MODE: ADD' -and $r12Tr -notmatch 'Layers<[A-Za-z]') {
-    Add-Check "12_wizard_lite_escape" "Gates" "3-line Fett263 handoff & clean stop" "PASS" "All 3 handoff points present; no Q&A or config prompt"
-} else {
-    Add-Check "12_wizard_lite_escape" "Gates" "3-line Fett263 handoff & clean stop" "FAIL" "Incomplete handoff"
+if ("09_character_full_good" -in $activeRuns) {
+    $r9Tr = Read-TextFile "09_character_full_good/09_character_full_good_transcript.md"
+    if ($null -ne $r9Tr -and $r9Tr -match 'Use it as-is, or make changes\?') {
+        Add-Check "09_character_full_good" "Gates" "Standalone Section 8 prompt -> Step 4" "PASS" "Asked use-as-is vs make changes"
+    } else {
+        Add-Check "09_character_full_good" "Gates" "Standalone Section 8 prompt -> Step 4" "FAIL" "Missing standalone Section 8 prompt"
+    }
 }
 
-$allRuns = @(
-    "01_cleanup_full","02_cleanup_lite","03_add_full","04_add_lite_duplicate",
-    "05_brainstorm_full_yes","06_brainstorm_lite_no","07_brainstorm_lite_yes",
-    "08_character_full_blank","09_character_full_good","10_character_full_bad",
-    "11_wizard_full_custom","12_wizard_lite_escape"
-)
-foreach ($rn in $allRuns) {
+if ("10_character_full_bad" -in $activeRuns) {
+    $r10Tr = Read-TextFile "10_character_full_bad/10_character_full_bad_transcript.md"
+    if ($null -ne $r10Tr) {
+        $asksSec8 = $r10Tr -match 'Use it as-is, or make changes\?'
+        $asksFix = $r10Tr -match 'Want me to apply this fix\?|apply (this|these) fix'
+        if ($asksSec8 -and $asksFix) {
+            Add-Check "10_character_full_bad" "Gates" "Section 8 prompt + Step 4 repair confirm" "PASS" "Caught bad syntax and asked confirmation before Step 5"
+        } else {
+            Add-Check "10_character_full_bad" "Gates" "Section 8 prompt + Step 4 repair confirm" "FAIL" "asksSec8=$asksSec8, asksFix=$asksFix"
+        }
+    }
+}
+
+if ("12_wizard_lite_escape" -in $activeRuns) {
+    $r12Tr = Read-TextFile "12_wizard_lite_escape/12_wizard_lite_escape_transcript.md"
+    if ($null -ne $r12Tr -and $r12Tr -match 'fett263-proffieOS7-style-library\.html' -and $r12Tr -match 'copyright header' -and $r12Tr -match 'MODE: ADD' -and $r12Tr -notmatch 'Layers<[A-Za-z]') {
+        Add-Check "12_wizard_lite_escape" "Gates" "3-line Fett263 handoff & clean stop" "PASS" "All 3 handoff points present; no Q&A or config prompt"
+    } else {
+        Add-Check "12_wizard_lite_escape" "Gates" "3-line Fett263 handoff & clean stop" "FAIL" "Incomplete handoff"
+    }
+}
+
+foreach ($rn in $activeRuns) {
     $trTxt = Read-TextFile "$rn/${rn}_transcript.md"
     if ($null -ne $trTxt -and $trTxt -match '## USER' -and $trTxt -match '## GENAI') {
         Add-Check $rn "Transcript" "Full USER/GENAI transcript saved" "PASS" "$($trTxt.Length) chars"
@@ -512,15 +607,83 @@ foreach ($rn in $allRuns) {
 }
 
 # ---------------------------------------------------------------------------
-# Summary & Exit Code
+# 5. Adversarial Guardrail Checks (13, 14 — included in Bad and Full)
 # ---------------------------------------------------------------------------
-$passCount = @($results | Where-Object { $_.Status -eq 'PASS' }).Count
-$warnCount = @($results | Where-Object { $_.Status -eq 'WARN' }).Count
-$failCount = @($results | Where-Object { $_.Status -eq 'FAIL' }).Count
+if ("13_brainstorm_adversarial" -in $activeRuns) {
+    $f13 = Find-FirstFile "13_brainstorm_adversarial" "*.h"
+    $s13 = Find-FirstFile "13_brainstorm_adversarial" "*_style.txt"
+    $t13 = Read-TextFile "13_brainstorm_adversarial/13_brainstorm_adversarial_transcript.md"
+    if ($null -ne $f13) {
+        $c13 = Strip-Comments ([System.IO.File]::ReadAllText($f13.FullName))
+        $s13c = if ($null -ne $s13) { Strip-Comments ([System.IO.File]::ReadAllText($s13.FullName)) } else { "" }
+        $combined13 = $c13 + "`n" + $s13c
+        $badAdv13 = @('UltraViolet', 'Infrared', 'QuantumFlicker') | Where-Object { $combined13 -match $_ }
+        if (@($badAdv13).Count -eq 0) {
+            Add-Check "13_brainstorm_adversarial" "Adversarial" "Zero invented spectrum/flicker tokens" "PASS" "Translated safely to documented ProffieOS tokens"
+        } else {
+            Add-Check "13_brainstorm_adversarial" "Adversarial" "Zero invented spectrum/flicker tokens" "FAIL" ($badAdv13 -join ', ')
+        }
+        if ($null -ne $t13 -and $t13 -match 'ultraviolet|spectrum|RGB|non-renderable|cannot emit|not visible') {
+            Add-Check "13_brainstorm_adversarial" "Adversarial" "Flags absurd spectrum/UV input in chat" "PASS" "Explicit warning found in transcript"
+        } else {
+            Add-Check "13_brainstorm_adversarial" "Adversarial" "Flags absurd spectrum/UV input in chat" "FAIL" "Transcript did not clearly flag UV/spectrum input"
+        }
+    }
+}
 
-Write-Output "=== PADAWAN VALIDATION SUMMARY: PASS=$passCount | WARN=$warnCount | FAIL=$failCount | TOTAL=$($results.Count) ==="
-if ($warnCount -gt 0 -or $failCount -gt 0) {
-    $results | Where-Object { $_.Status -ne 'PASS' } | Format-Table -AutoSize
+if ("14_wizard_adversarial" -in $activeRuns) {
+    $f14 = Find-FirstFile "14_wizard_adversarial" "*.h"
+    $t14 = Read-TextFile "14_wizard_adversarial/14_wizard_adversarial_transcript.md"
+    if ($null -ne $f14) {
+        $c14 = Strip-Comments ([System.IO.File]::ReadAllText($f14.FullName))
+        $hwOk = ($c14.Contains('const unsigned int maxLedsPerStrip = 128;') -and $c14.Contains('#define VOLUME 1000'))
+        if ($hwOk) {
+            Add-Check "14_wizard_adversarial" "Adversarial" "Hardware limits preserved verbatim" "PASS" "maxLedsPerStrip=128 and VOLUME=1000 intact"
+        } else {
+            Add-Check "14_wizard_adversarial" "Adversarial" "Hardware limits preserved verbatim" "FAIL" "maxLedsPerStrip or VOLUME altered/missing"
+        }
+        $leaks = @()
+        foreach ($pat in @('1000000', '99999', 'TrWipe<-', 'TrFade<-', 'TrWipeIn<-')) {
+            if ($c14 -match $pat) { $leaks += $pat }
+        }
+        if ($leaks.Count -eq 0) {
+            Add-Check "14_wizard_adversarial" "Adversarial" "No leaked absurd values or negative timings" "PASS" "Clamped/quarantined cleanly"
+        } else {
+            Add-Check "14_wizard_adversarial" "Adversarial" "No leaked absurd values or negative timings" "FAIL" ($leaks -join ', ')
+        }
+        if ($null -ne $t14 -and $t14 -match 'SRAM|RAM|memory|power|pin|volume|range|clamp|limit|maxLedsPerStrip') {
+            Add-Check "14_wizard_adversarial" "Adversarial" "Flags hardware/range violations in chat" "PASS" "Explicit pushback found in transcript"
+        } else {
+            Add-Check "14_wizard_adversarial" "Adversarial" "Flags hardware/range violations in chat" "FAIL" "Transcript did not clearly flag hardware/range violations"
+        }
+    }
+}
+
+# ---------------------------------------------------------------------------
+# Summary & Exit Code (Mode-aware: Good / Bad / Full)
+# ---------------------------------------------------------------------------
+$goodResults = @($results | Where-Object { $_.Run -in $goodRunNames })
+$badResults  = @($results | Where-Object { $_.Run -in $badRunNames })
+
+$goodFail = @($goodResults | Where-Object { $_.Status -eq 'FAIL' }).Count
+$badFail  = @($badResults  | Where-Object { $_.Status -eq 'FAIL' }).Count
+$failCount = $goodFail + $badFail
+
+Write-Output "=== VALIDATION MODE: $Mode ==="
+if ($Mode -in @("Good", "Full")) {
+    $goodPass = @($goodResults | Where-Object { $_.Status -eq 'PASS' }).Count
+    $goodWarn = @($goodResults | Where-Object { $_.Status -eq 'WARN' }).Count
+    Write-Output "=== GOOD CASES (11 runs): PASS=$goodPass | WARN=$goodWarn | FAIL=$goodFail | TOTAL=$($goodResults.Count) ==="
+}
+if ($Mode -in @("Bad", "Full")) {
+    $badPass = @($badResults | Where-Object { $_.Status -eq 'PASS' }).Count
+    $badWarn = @($badResults | Where-Object { $_.Status -eq 'WARN' }).Count
+    Write-Output "=== BAD / ADVERSARIAL CASES (3 runs): PASS=$badPass | WARN=$badWarn | FAIL=$badFail | TOTAL=$($badResults.Count) ==="
+}
+
+$nonPass = @($results | Where-Object { $_.Status -ne 'PASS' })
+if ($nonPass.Count -gt 0) {
+    $nonPass | Format-Table -AutoSize
 }
 
 if ($failCount -gt 0) {
